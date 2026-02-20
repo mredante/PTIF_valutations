@@ -1,1853 +1,411 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Timber Portfolio Valuation System</title>
-    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@300;400;600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --forest-dark: #1a2e1a;
-            --forest-medium: #2d4a2d;
-            --forest-light: #4a6b4a;
-            --earth-tan: #d4c4a8;
-            --earth-cream: #f5f1e8;
-            --timber-brown: #8b6f47;
-            --accent-amber: #d4a574;
-            --text-primary: #2a3a2a;
-            --text-secondary: #5a6a5a;
-            --border-subtle: #d4d0c8;
-            --success: #6b8e6b;
-            --warning: #c9a05a;
-            --negative: #a65a4a;
-        }
-        
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Crimson Pro', serif;
-            background: var(--earth-cream);
-            color: var(--text-primary);
-            line-height: 1.6;
-        }
-        
-        .app-container {
-            display: grid;
-            grid-template-columns: 380px 1fr;
-            min-height: 100vh;
-        }
-        
-        /* Left Panel */
-        .left-panel {
-            background: linear-gradient(165deg, var(--forest-dark) 0%, var(--forest-medium) 100%);
-            color: var(--earth-cream);
-            padding: 2.5rem 2rem;
-            box-shadow: 4px 0 16px rgba(26, 46, 26, 0.15);
-            position: relative;
-            overflow-y: auto;
-        }
-        
-        .left-panel::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><defs><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" /></filter></defs><rect width="100" height="100" filter="url(%23noise)" opacity="0.03"/></svg>');
-            pointer-events: none;
-            opacity: 0.4;
-        }
-        
-        .brand {
-            position: relative;
-            margin-bottom: 3rem;
-        }
-        
-        .brand h1 {
-            font-size: 1.5rem;
-            font-weight: 600;
-            letter-spacing: -0.02em;
-            color: var(--earth-cream);
-            margin-bottom: 0.25rem;
-        }
-        
-        .brand .subtitle {
-            font-family: 'DM Mono', monospace;
-            font-size: 0.75rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--accent-amber);
-            opacity: 0.9;
-        }
-        
-        .section {
-            position: relative;
-            margin-bottom: 2.5rem;
-        }
-        
-        .section-title {
-            font-size: 0.8rem;
-            font-family: 'DM Mono', monospace;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--accent-amber);
-            margin-bottom: 1rem;
-            opacity: 0.85;
-        }
-        
-        .price-updater {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(212, 196, 168, 0.2);
-            border-radius: 8px;
-            padding: 1.25rem;
-            margin-bottom: 1.5rem;
-        }
-        
-        .price-table-container {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(212, 196, 168, 0.2);
-            border-radius: 8px;
-            padding: 0.75rem;
-            max-height: 400px;
-            overflow-y: auto;
-        }
-        
-        .price-row {
-            display: grid;
-            grid-template-columns: 1fr auto auto;
-            gap: 0.5rem;
-            align-items: center;
-            padding: 0.65rem 0.75rem;
-            border-bottom: 1px solid rgba(212, 196, 168, 0.15);
-            transition: background 0.2s ease;
-        }
-        
-        .price-row:last-child {
-            border-bottom: none;
-        }
-        
-        .price-row:hover {
-            background: rgba(255, 255, 255, 0.04);
-        }
-        
-        .price-row-name {
-            font-size: 0.85rem;
-            color: var(--earth-cream);
-        }
-        
-        .price-row-unit {
-            font-family: 'DM Mono', monospace;
-            font-size: 0.75rem;
-            color: var(--earth-tan);
-            opacity: 0.7;
-        }
-        
-        .price-row-value {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-        
-        .price-input-inline {
-            width: 90px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(212, 196, 168, 0.25);
-            color: var(--earth-cream);
-            padding: 0.4rem 0.6rem;
-            border-radius: 4px;
-            font-family: 'DM Mono', monospace;
-            font-size: 0.85rem;
-            transition: all 0.2s ease;
-            text-align: right;
-        }
-        
-        .price-input-inline:focus {
-            outline: none;
-            border-color: var(--accent-amber);
-            background: rgba(255, 255, 255, 0.12);
-        }
-        
-        .price-update-btn {
-            background: var(--accent-amber);
-            color: var(--forest-dark);
-            border: none;
-            padding: 0.35rem 0.6rem;
-            border-radius: 3px;
-            font-family: 'DM Mono', monospace;
-            font-size: 0.7rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            opacity: 0;
-            pointer-events: none;
-        }
-        
-        .price-row:hover .price-update-btn,
-        .price-input-inline:focus + .price-update-btn {
-            opacity: 1;
-            pointer-events: all;
-        }
-        
-        .price-update-btn:hover {
-            background: var(--timber-brown);
-            transform: scale(1.05);
-        }
-        
-        .price-category-header {
-            font-family: 'DM Mono', monospace;
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--accent-amber);
-            padding: 0.75rem 0.75rem 0.5rem;
-            opacity: 0.85;
-            font-weight: 500;
-        }
-        
-        .form-group {
-            margin-bottom: 1rem;
-        }
-        
-        .form-group label {
-            display: block;
-            font-size: 0.85rem;
-            margin-bottom: 0.4rem;
-            color: var(--earth-tan);
-        }
-        
-        select, input[type="number"] {
-            width: 100%;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(212, 196, 168, 0.25);
-            color: var(--earth-cream);
-            padding: 0.65rem 0.85rem;
-            border-radius: 4px;
-            font-family: 'Crimson Pro', serif;
-            font-size: 0.95rem;
-            transition: all 0.2s ease;
-        }
-        
-        select:focus, input[type="number"]:focus {
-            outline: none;
-            border-color: var(--accent-amber);
-            background: rgba(255, 255, 255, 0.12);
-        }
-        
-        select option {
-            background: var(--forest-dark);
-            color: var(--earth-cream);
-        }
-        
-        .update-btn {
-            width: 100%;
-            background: linear-gradient(135deg, var(--accent-amber) 0%, var(--timber-brown) 100%);
-            color: var(--forest-dark);
-            border: none;
-            padding: 0.75rem 1.25rem;
-            border-radius: 4px;
-            font-family: 'DM Mono', monospace;
-            font-size: 0.8rem;
-            font-weight: 500;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 2px 8px rgba(212, 165, 116, 0.3);
-        }
-        
-        .update-btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(212, 165, 116, 0.4);
-        }
-        
-        .update-btn:active {
-            transform: translateY(0);
-        }
-        
-        .change-log {
-            max-height: 200px;
-            overflow-y: auto;
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 6px;
-            padding: 0.75rem;
-        }
-        
-        .change-entry {
-            font-family: 'DM Mono', monospace;
-            font-size: 0.75rem;
-            padding: 0.5rem 0;
-            border-bottom: 1px solid rgba(212, 196, 168, 0.1);
-            opacity: 0;
-            animation: fadeInSlide 0.3s ease forwards;
-        }
-        
-        .change-entry:last-child {
-            border-bottom: none;
-        }
-        
-        @keyframes fadeInSlide {
-            from {
-                opacity: 0;
-                transform: translateX(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-        
-        .change-timestamp {
-            color: var(--accent-amber);
-            font-size: 0.7rem;
-        }
-        
-        .property-nav {
-            list-style: none;
-        }
-        
-        .property-nav-item {
-            margin-bottom: 0.5rem;
-        }
-        
-        .property-nav-btn {
-            width: 100%;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(212, 196, 168, 0.15);
-            color: var(--earth-cream);
-            padding: 0.75rem 1rem;
-            border-radius: 4px;
-            font-family: 'Crimson Pro', serif;
-            font-size: 0.95rem;
-            text-align: left;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .property-nav-btn:hover {
-            background: rgba(255, 255, 255, 0.08);
-            border-color: var(--accent-amber);
-        }
-        
-        .property-nav-btn.active {
-            background: var(--accent-amber);
-            color: var(--forest-dark);
-            border-color: var(--accent-amber);
-            font-weight: 600;
-        }
-        
-        .property-value {
-            font-family: 'DM Mono', monospace;
-            font-size: 0.8rem;
-        }
-        
-        .all-properties-btn {
-            background: linear-gradient(135deg, rgba(212, 165, 116, 0.2) 0%, rgba(139, 111, 71, 0.2) 100%);
-            border: 1px solid var(--accent-amber);
-            color: var(--accent-amber);
-            font-weight: 600;
-        }
-        
-        .all-properties-btn:hover {
-            background: var(--accent-amber);
-            color: var(--forest-dark);
-        }
-        
-        /* Right Panel */
-        .right-panel {
-            padding: 3rem;
-            overflow-y: auto;
-        }
-        
-        .portfolio-header {
-            margin-bottom: 2.5rem;
-            padding-bottom: 1.5rem;
-            border-bottom: 2px solid var(--border-subtle);
-        }
-        
-        .portfolio-title {
-            font-size: 2.5rem;
-            font-weight: 600;
-            color: var(--forest-dark);
-            margin-bottom: 0.5rem;
-            letter-spacing: -0.02em;
-        }
-        
-        .portfolio-meta {
-            font-family: 'DM Mono', monospace;
-            font-size: 0.85rem;
-            color: var(--text-secondary);
-        }
-        
-        .summary-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 1.5rem;
-            margin-bottom: 3rem;
-        }
-        
-        .summary-card {
-            background: white;
-            border: 1px solid var(--border-subtle);
-            border-radius: 8px;
-            padding: 1.5rem;
-            box-shadow: 0 2px 8px rgba(26, 46, 26, 0.04);
-            transition: all 0.3s ease;
-        }
-        
-        .summary-card:hover {
-            box-shadow: 0 4px 16px rgba(26, 46, 26, 0.08);
-            transform: translateY(-2px);
-        }
-        
-        .summary-label {
-            font-size: 0.8rem;
-            font-family: 'DM Mono', monospace;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--text-secondary);
-            margin-bottom: 0.5rem;
-        }
-        
-        .summary-value {
-            font-size: 2rem;
-            font-weight: 600;
-            color: var(--forest-dark);
-            margin-bottom: 0.25rem;
-        }
-        
-        .summary-change {
-            font-family: 'DM Mono', monospace;
-            font-size: 0.85rem;
-            display: flex;
-            align-items: center;
-            gap: 0.25rem;
-        }
-        
-        .summary-change.positive {
-            color: var(--success);
-        }
-        
-        .summary-change.negative {
-            color: var(--negative);
-        }
-        
-        .property-detail {
-            background: white;
-            border: 1px solid var(--border-subtle);
-            border-radius: 8px;
-            padding: 2rem;
-            margin-bottom: 2rem;
-        }
-        
-        .property-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 2rem;
-            padding-bottom: 1.5rem;
-            border-bottom: 1px solid var(--border-subtle);
-        }
-        
-        .property-title-group h2 {
-            font-size: 2rem;
-            font-weight: 600;
-            color: var(--forest-dark);
-            margin-bottom: 0.25rem;
-        }
-        
-        .property-meta {
-            font-family: 'DM Mono', monospace;
-            font-size: 0.85rem;
-            color: var(--text-secondary);
-        }
-        
-        .property-stats {
-            text-align: right;
-        }
-        
-        .total-value {
-            font-size: 2.5rem;
-            font-weight: 600;
-            color: var(--forest-dark);
-            font-family: 'DM Mono', monospace;
-        }
-        
-        .value-per-acre {
-            font-family: 'DM Mono', monospace;
-            font-size: 0.85rem;
-            color: var(--text-secondary);
-        }
-        
-        .species-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 1.5rem;
-        }
-        
-        .species-table thead {
-            background: var(--earth-cream);
-            border-bottom: 2px solid var(--border-subtle);
-        }
-        
-        .species-table th {
-            padding: 0.75rem 1rem;
-            text-align: left;
-            font-size: 0.75rem;
-            font-family: 'DM Mono', monospace;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--text-secondary);
-            font-weight: 500;
-        }
-        
-        .species-table th.number {
-            text-align: right;
-        }
-        
-        .species-table tbody tr {
-            border-bottom: 1px solid var(--border-subtle);
-            transition: background 0.2s ease;
-        }
-        
-        .species-table tbody tr:hover {
-            background: rgba(212, 196, 168, 0.08);
-        }
-        
-        .species-table td {
-            padding: 0.85rem 1rem;
-            font-size: 0.95rem;
-        }
-        
-        .species-table td.number {
-            text-align: right;
-            font-family: 'DM Mono', monospace;
-            font-size: 0.9rem;
-        }
-        
-        .category-header {
-            background: var(--forest-dark);
-            color: var(--earth-cream);
-            font-weight: 600;
-        }
-        
-        .category-header td {
-            padding: 0.6rem 1rem;
-            font-size: 0.85rem;
-            font-family: 'DM Mono', monospace;
-            letter-spacing: 0.05em;
-        }
-        
-        .export-btn {
-            background: var(--earth-tan);
-            color: var(--forest-dark);
-            border: 1px solid var(--timber-brown);
-            padding: 0.65rem 1.25rem;
-            border-radius: 4px;
-            font-family: 'DM Mono', monospace;
-            font-size: 0.8rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            margin-top: 1.5rem;
-        }
-        
-        .export-btn:hover {
-            background: var(--timber-brown);
-            color: var(--earth-cream);
-        }
-        
-        .hidden {
-            display: none;
-        }
-        
-        /* Scrollbar styling */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        
-        ::-webkit-scrollbar-track {
-            background: rgba(212, 196, 168, 0.1);
-        }
-        
-        ::-webkit-scrollbar-thumb {
-            background: var(--timber-brown);
-            border-radius: 4px;
-        }
-        
-        ::-webkit-scrollbar-thumb:hover {
-            background: var(--accent-amber);
-        }
-        
-        .price-indicator {
-            display: inline-block;
-            padding: 0.2rem 0.5rem;
-            border-radius: 3px;
-            font-family: 'DM Mono', monospace;
-            font-size: 0.75rem;
-            margin-left: 0.5rem;
-        }
-        
-        .price-indicator.updated {
-            background: rgba(107, 142, 107, 0.15);
-            color: var(--success);
-        }
-        
-        .edit-volume-btn {
-            background: transparent;
-            border: 1px solid var(--border-subtle);
-            color: var(--text-secondary);
-            padding: 0.4rem 0.75rem;
-            border-radius: 4px;
-            font-family: 'DM Mono', monospace;
-            font-size: 0.75rem;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            margin-left: 0.5rem;
-        }
-        
-        .edit-volume-btn:hover {
-            background: var(--earth-tan);
-            border-color: var(--timber-brown);
-            color: var(--forest-dark);
-        }
-        
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(26, 46, 26, 0.7);
-            backdrop-filter: blur(4px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-            opacity: 0;
-            animation: fadeIn 0.2s ease forwards;
-        }
-        
-        @keyframes fadeIn {
-            to { opacity: 1; }
-        }
-        
-        .modal {
-            background: white;
-            border-radius: 8px;
-            padding: 2rem;
-            max-width: 500px;
-            width: 90%;
-            max-height: 80vh;
-            overflow-y: auto;
-            box-shadow: 0 8px 32px rgba(26, 46, 26, 0.3);
-            transform: scale(0.9);
-            animation: modalPop 0.3s ease forwards;
-        }
-        
-        @keyframes modalPop {
-            to {
-                transform: scale(1);
-            }
-        }
-        
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1.5rem;
-            padding-bottom: 1rem;
-            border-bottom: 2px solid var(--border-subtle);
-        }
-        
-        .modal-title {
-            font-size: 1.5rem;
-            font-weight: 600;
-            color: var(--forest-dark);
-        }
-        
-        .modal-close {
-            background: none;
-            border: none;
-            font-size: 1.5rem;
-            color: var(--text-secondary);
-            cursor: pointer;
-            padding: 0;
-            width: 32px;
-            height: 32px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 4px;
-            transition: all 0.2s ease;
-        }
-        
-        .modal-close:hover {
-            background: var(--earth-cream);
-            color: var(--forest-dark);
-        }
-        
-        .volume-edit-form {
-            display: grid;
-            gap: 1rem;
-        }
-        
-        .volume-input-group {
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 0.75rem;
-            align-items: end;
-        }
-        
-        .volume-input-group label {
-            display: block;
-            font-size: 0.85rem;
-            margin-bottom: 0.4rem;
-            color: var(--text-secondary);
-            font-family: 'DM Mono', monospace;
-        }
-        
-        .volume-input-group input {
-            width: 100%;
-            background: var(--earth-cream);
-            border: 1px solid var(--border-subtle);
-            color: var(--text-primary);
-            padding: 0.65rem 0.85rem;
-            border-radius: 4px;
-            font-family: 'DM Mono', monospace;
-            font-size: 0.95rem;
-            transition: all 0.2s ease;
-        }
-        
-        .volume-input-group input:focus {
-            outline: none;
-            border-color: var(--accent-amber);
-            background: white;
-        }
-        
-        .volume-unit {
-            font-family: 'DM Mono', monospace;
-            font-size: 0.85rem;
-            color: var(--text-secondary);
-            padding: 0.65rem 0;
-        }
-        
-        .modal-actions {
-            display: flex;
-            gap: 0.75rem;
-            margin-top: 1.5rem;
-            padding-top: 1.5rem;
-            border-top: 1px solid var(--border-subtle);
-        }
-        
-        .modal-btn {
-            flex: 1;
-            padding: 0.75rem 1.25rem;
-            border-radius: 4px;
-            font-family: 'DM Mono', monospace;
-            font-size: 0.8rem;
-            font-weight: 500;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            border: none;
-        }
-        
-        .modal-btn.primary {
-            background: linear-gradient(135deg, var(--accent-amber) 0%, var(--timber-brown) 100%);
-            color: var(--forest-dark);
-            box-shadow: 0 2px 8px rgba(212, 165, 116, 0.3);
-        }
-        
-        .modal-btn.primary:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(212, 165, 116, 0.4);
-        }
-        
-        .modal-btn.secondary {
-            background: var(--earth-cream);
-            color: var(--text-secondary);
-            border: 1px solid var(--border-subtle);
-        }
-        
-        .modal-btn.secondary:hover {
-            background: var(--earth-tan);
-            color: var(--forest-dark);
-        }
-    </style>
-</head>
-<body>
-    <div class="app-container">
-        <!-- Left Panel -->
-        <div class="left-panel">
-            <div class="brand">
-                <h1>Timber Portfolio</h1>
-                <div class="subtitle">Valuation System</div>
-            </div>
-            
-            <div class="section">
-                <div class="section-title">Current Prices</div>
-                <div class="price-table-container" id="price-table-container">
-                    <!-- Price table will be rendered here -->
-                </div>
-                
-                <div class="section-title" style="margin-top: 2rem;">Recent Changes</div>
-                <div class="change-log" id="change-log">
-                    <div style="color: var(--earth-tan); font-size: 0.8rem; text-align: center; padding: 1rem;">
-                        No changes yet
-                    </div>
-                </div>
-            </div>
-            
-            <div class="section">
-                <div class="section-title">Properties</div>
-                <ul class="property-nav" id="property-nav">
-                    <li class="property-nav-item">
-                        <button class="property-nav-btn all-properties-btn" onclick="showAllProperties()">
-                            All Properties Overview
-                        </button>
-                    </li>
-                </ul>
-            </div>
-        </div>
-        
-        <!-- Right Panel -->
-        <div class="right-panel" id="right-panel">
-            <!-- Content will be dynamically generated -->
-        </div>
-    </div>
+<!DOCTYPE html><html lang="en"><head> <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0"> <title>Q1 2026 PTIF Valuation</title> <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@300;400;600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"> <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script> <style> :root { --forest-dark: #1a2e1a; --forest-medium: #2d4a2d; --forest-light: #4a6b4a; --earth-tan: #d4c4a8; --earth-cream: #f5f1e8; --timber-brown: #8b6f47; --accent-amber: #d4a574; --text-primary: #2a3a2a; --text-secondary: #5a6a5a; --border-subtle: #d4d0c8; --success: #6b8e6b; --warning: #c9a05a; --negative: #a65a4a; } * { margin: 0; padding: 0; box-sizing: border-box; } body { font-family: 'Crimson Pro', serif; background: var(--earth-cream); color: var(--text-primary); line-height: 1.6; } .app-container { display: grid; grid-template-columns: 380px 1fr; min-height: 100vh; } .left-panel { background: linear-gradient(165deg, var(--forest-dark) 0%, var(--forest-medium) 100%); color: var(--earth-cream); padding: 2.5rem 2rem; box-shadow: 4px 0 16px rgba(26, 46, 26, 0.15); position: relative; overflow-y: auto; } .left-panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><defs><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" /></filter></defs><rect width="100" height="100" filter="url(%23noise)" opacity="0.03"/></svg>'); pointer-events: none; opacity: 0.4; } .brand { position: relative; margin-bottom: 3rem; } .brand h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; color: var(--earth-cream); margin-bottom: 0.25rem; } .brand .subtitle { font-family: 'DM Mono', monospace; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-amber); opacity: 0.9; } .section { position: relative; margin-bottom: 2.5rem; } .section-title { font-size: 0.8rem; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-amber); margin-bottom: 1rem; opacity: 0.85; } .price-table-container { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(212, 196, 168, 0.2); border-radius: 8px; padding: 0.75rem; max-height: 400px; overflow-y: auto; } .price-row { display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem; align-items: center; padding: 0.65rem 0.75rem; border-bottom: 1px solid rgba(212, 196, 168, 0.15); transition: background 0.2s ease; } .price-row:last-child { border-bottom: none; } .price-row:hover { background: rgba(255, 255, 255, 0.04); } .price-row-name { font-size: 0.85rem; color: var(--earth-cream); } .price-row-unit { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--earth-tan); opacity: 0.7; } .price-row-value { display: flex; align-items: center; gap: 0.5rem; } .price-input-inline { width: 90px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(212, 196, 168, 0.25); color: var(--earth-cream); padding: 0.4rem 0.6rem; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 0.85rem; transition: all 0.2s ease; text-align: right; } .price-input-inline:focus { outline: none; border-color: var(--accent-amber); background: rgba(255, 255, 255, 0.12); } .price-update-btn { background: var(--accent-amber); color: var(--forest-dark); border: none; padding: 0.35rem 0.6rem; border-radius: 3px; font-family: 'DM Mono', monospace; font-size: 0.7rem; font-weight: 500; cursor: pointer; transition: all 0.2s ease; opacity: 0; pointer-events: none; } .price-row:hover .price-update-btn, .price-input-inline:focus + .price-update-btn { opacity: 1; pointer-events: all; } .price-update-btn:hover { background: var(--timber-brown); transform: scale(1.05); } .price-category-header { font-family: 'DM Mono', monospace; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-amber); padding: 0.75rem 0.75rem 0.5rem; opacity: 0.85; font-weight: 500; } .change-log { max-height: 200px; overflow-y: auto; background: rgba(0, 0, 0, 0.2); border-radius: 6px; padding: 0.75rem; } .change-entry { font-family: 'DM Mono', monospace; font-size: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid rgba(212, 196, 168, 0.1); opacity: 0; animation: fadeInSlide 0.3s ease forwards; } .change-entry:last-child { border-bottom: none; } @keyframes fadeInSlide { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } } .change-timestamp { color: var(--accent-amber); font-size: 0.7rem; } .property-nav { list-style: none; } .property-nav-item { margin-bottom: 0.5rem; } .property-nav-btn { width: 100%; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(212, 196, 168, 0.15); color: var(--earth-cream); padding: 0.75rem 1rem; border-radius: 4px; font-family: 'Crimson Pro', serif; font-size: 0.95rem; text-align: left; cursor: pointer; transition: all 0.2s ease; display: flex; justify-content: space-between; align-items: center; } .property-nav-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--accent-amber); } .property-nav-btn.active { background: var(--accent-amber); color: var(--forest-dark); border-color: var(--accent-amber); font-weight: 600; } .property-value { font-family: 'DM Mono', monospace; font-size: 0.8rem; } .all-properties-btn { background: linear-gradient(135deg, rgba(212, 165, 116, 0.2) 0%, rgba(139, 111, 71, 0.2) 100%); border: 1px solid var(--accent-amber); color: var(--accent-amber); font-weight: 600; } .all-properties-btn:hover { background: var(--accent-amber); color: var(--forest-dark); } .right-panel { padding: 3rem; overflow-y: auto; } .portfolio-header { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 2px solid var(--border-subtle); } .portfolio-title { font-size: 2.5rem; font-weight: 600; color: var(--forest-dark); margin-bottom: 0.5rem; letter-spacing: -0.02em; } .portfolio-meta { font-family: 'DM Mono', monospace; font-size: 0.85rem; color: var(--text-secondary); } .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; } .summary-card { background: white; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(26, 46, 26, 0.04); transition: all 0.3s ease; } .summary-card:hover { box-shadow: 0 4px 16px rgba(26, 46, 26, 0.08); transform: translateY(-2px); } .summary-label { font-size: 0.8rem; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); margin-bottom: 0.5rem; } .summary-value { font-size: 2rem; font-weight: 600; color: var(--forest-dark); margin-bottom: 0.25rem; } .summary-change { font-family: 'DM Mono', monospace; font-size: 0.85rem; display: flex; align-items: center; gap: 0.25rem; } .summary-change.positive { color: var(--success); } .summary-change.negative { color: var(--negative); } .property-detail { background: white; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 2rem; margin-bottom: 2rem; } .property-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-subtle); } .property-title-group h2 { font-size: 2rem; font-weight: 600; color: var(--forest-dark); margin-bottom: 0.25rem; } .property-stats { text-align: right; } .total-value { font-size: 2.5rem; font-weight: 600; color: var(--forest-dark); font-family: 'DM Mono', monospace; } .species-table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; } .species-table thead { background: var(--earth-cream); border-bottom: 2px solid var(--border-subtle); } .species-table th { padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); font-weight: 500; } .species-table th.number { text-align: right; } .species-table tbody tr { border-bottom: 1px solid var(--border-subtle); transition: background 0.2s ease; } .species-table tbody tr:hover { background: rgba(212, 196, 168, 0.08); } .species-table td { padding: 0.85rem 1rem; font-size: 0.95rem; } .species-table td.number { text-align: right; font-family: 'DM Mono', monospace; font-size: 0.9rem; } .category-header { background: var(--forest-dark); color: var(--earth-cream); font-weight: 600; } .category-header td { padding: 0.6rem 1rem; font-size: 0.85rem; font-family: 'DM Mono', monospace; letter-spacing: 0.05em; } .export-btn { background: var(--earth-tan); color: var(--forest-dark); border: 1px solid var(--timber-brown); padding: 0.65rem 1.25rem; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.2s ease; margin-top: 1.5rem; } .export-btn:hover { background: var(--timber-brown); color: var(--earth-cream); } ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-track { background: rgba(212, 196, 168, 0.1); } ::-webkit-scrollbar-thumb { background: var(--timber-brown); border-radius: 4px; } ::-webkit-scrollbar-thumb:hover { background: var(--accent-amber); } .edit-volume-btn { background: transparent; border: 1px solid var(--border-subtle); color: var(--text-secondary); padding: 0.4rem 0.75rem; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 0.75rem; cursor: pointer; transition: all 0.2s ease; margin-left: 0.5rem; } .edit-volume-btn:hover { background: var(--earth-tan); border-color: var(--timber-brown); color: var(--forest-dark); } .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(26, 46, 26, 0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; animation: fadeIn 0.2s ease forwards; } @keyframes fadeIn { to { opacity: 1; } } .modal { background: white; border-radius: 8px; padding: 2rem; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(26, 46, 26, 0.3); transform: scale(0.9); animation: modalPop 0.3s ease forwards; } @keyframes modalPop { to { transform: scale(1); } } .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 2px solid var(--border-subtle); } .modal-title { font-size: 1.5rem; font-weight: 600; color: var(--forest-dark); } .modal-close { background: none; border: none; font-size: 1.5rem; color: var(--text-secondary); cursor: pointer; padding: 0; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 4px; transition: all 0.2s ease; } .modal-close:hover { background: var(--earth-cream); color: var(--forest-dark); } .volume-edit-form { display: grid; gap: 1rem; } .volume-input-group { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: end; } .volume-input-group label { display: block; font-size: 0.85rem; margin-bottom: 0.4rem; color: var(--text-secondary); font-family: 'DM Mono', monospace; } .volume-input-group input { width: 100%; background: var(--earth-cream); border: 1px solid var(--border-subtle); color: var(--text-primary); padding: 0.65rem 0.85rem; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 0.95rem; transition: all 0.2s ease; } .volume-input-group input:focus { outline: none; border-color: var(--accent-amber); background: white; } .volume-unit { font-family: 'DM Mono', monospace; font-size: 0.85rem; color: var(--text-secondary); padding: 0.65rem 0; } .modal-actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-subtle); } .modal-btn { flex: 1; padding: 0.75rem 1.25rem; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; transition: all 0.2s ease; border: none; } .modal-btn.primary { background: linear-gradient(135deg, var(--accent-amber) 0%, var(--timber-brown) 100%); color: var(--forest-dark); box-shadow: 0 2px 8px rgba(212, 165, 116, 0.3); } .modal-btn.primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(212, 165, 116, 0.4); } .modal-btn.secondary { background: var(--earth-cream); color: var(--text-secondary); border: 1px solid var(--border-subtle); } .modal-btn.secondary:hover { background: var(--earth-tan); color: var(--forest-dark); } .override-badge { display: inline-block; background: var(--accent-amber); color: var(--forest-dark); font-family: 'DM Mono', monospace; font-size: 0.65rem; font-weight: 500; padding: 0.1rem 0.35rem; border-radius: 3px; margin-left: 0.4rem; vertical-align: middle; letter-spacing: 0.03em; } .override-row { background: rgba(212, 165, 116, 0.06) !important; } .override-price { color: var(--warning) !important; font-weight: 600 !important; } .price-override-group { display: grid; grid-template-columns: 1fr auto auto; gap: 0.75rem; align-items: end; padding: 0.5rem 0; border-bottom: 1px solid var(--border-subtle); } .price-override-group:last-child { border-bottom: none; } .price-override-group label { display: block; font-size: 0.85rem; margin-bottom: 0.3rem; color: var(--text-secondary); font-family: 'DM Mono', monospace; } .price-override-group input { width: 100%; background: var(--earth-cream); border: 1px solid var(--border-subtle); color: var(--text-primary); padding: 0.55rem 0.75rem; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 0.9rem; } .price-override-group input:focus { outline: none; border-color: var(--accent-amber); background: white; } .price-override-group input.has-override { border-color: var(--warning); background: rgba(212, 165, 116, 0.08); } .price-override-unit { font-family: 'DM Mono', monospace; font-size: 0.8rem; color: var(--text-secondary); padding: 0.55rem 0; white-space: nowrap; } .price-override-clear { background: none; border: 1px solid var(--border-subtle); color: var(--text-secondary); padding: 0.4rem 0.6rem; border-radius: 4px; font-size: 0.75rem; cursor: pointer; font-family: 'DM Mono', monospace; transition: all 0.2s ease; } .price-override-clear:hover { background: var(--negative); border-color: var(--negative); color: white; } .reset-prices-btn { width: 100%; background: none; border: 1px solid rgba(212, 196, 168, 0.3); color: var(--earth-tan); padding: 0.55rem 1rem; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; transition: all 0.2s ease; margin-top: 1rem; } .reset-prices-btn:hover { background: rgba(166, 90, 74, 0.2); border-color: var(--negative); color: var(--negative); } .portfolio-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; } .portfolio-table th { font-family: 'DM Mono', monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-secondary); padding: 0.75rem 1rem; text-align: right; border-bottom: 2px solid var(--border-subtle); cursor: pointer; user-select: none; } .portfolio-table th:first-child { text-align: left; } .portfolio-table th:hover { color: var(--forest-dark); } .portfolio-table th.sorted-asc::after { content: ' \25B2'; } .portfolio-table th.sorted-desc::after { content: ' \25BC'; } .portfolio-table td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; } .portfolio-table td:not(:first-child) { text-align: right; font-family: 'DM Mono', monospace; font-size: 0.85rem; } .portfolio-table tr:hover td { background: var(--earth-cream); cursor: pointer; } .portfolio-table .total-row td { border-top: 2px solid var(--forest-dark); font-weight: 600; font-family: 'DM Mono', monospace; font-size: 0.85rem; background: rgba(26, 46, 26, 0.03); } .change-positive { color: var(--success); } .change-negative { color: var(--negative); } .modal-tabs { display: flex; gap: 0; margin-bottom: 1.5rem; border-bottom: 2px solid var(--border-subtle); } .modal-tab { background: none; border: none; font-family: 'DM Mono', monospace; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-secondary); padding: 0.65rem 1.25rem; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s ease; } .modal-tab.active { color: var(--forest-dark); border-bottom-color: var(--accent-amber); font-weight: 500; } .modal-tab:hover { color: var(--forest-dark); } .tab-panel { display: none; } .tab-panel.active { display: block; } </style></head><body> <div class="app-container"> <div class="left-panel"> <div class="brand"> <h1>Q1 2026 PTIF</h1> <div class="subtitle">Valuation System</div> </div> <div class="section"> <div class="section-title">Current Prices</div> <div class="price-table-container" id="price-table-container"></div> <button class="reset-prices-btn" onclick="resetAllPrices()">&#8634; Reset to Default Prices</button> <div class="section-title" style="margin-top: 2rem;">Recent Changes</div> <div class="change-log" id="change-log"> <div style="color: var(--earth-tan); font-size: 0.8rem; text-align: center; padding: 1rem;">No changes yet</div> </div> </div> <div class="section"> <div class="section-title">Properties</div> <ul class="property-nav" id="property-nav"> <li class="property-nav-item"> <button class="property-nav-btn all-properties-btn" onclick="showAllProperties()">All Properties Overview</button> </li> </ul> </div> </div> <div class="right-panel" id="right-panel"></div> </div> <script> const masterPrices = { 'White Pine': { unit: 'MBF', price: 140 }, 'Spruce/Fir': { unit: 'MBF', price: 60 }, 'Hemlock': { unit: 'MBF', price: 40 }, 'Red Pine': { unit: 'MBF', price: 250 }, 'Other Softwood': { unit: 'MBF', price: 45 }, 'Softwood Pal/Tie': { unit: 'MBF', price: 30 }, 'Red Oak': { unit: 'MBF', price: 180 }, 'Black Oak': { unit: 'MBF', price: 145 }, 'White Oak': { unit: 'MBF', price: 275 }, 'Sugar Maple': { unit: 'MBF', price: 175 }, 'White Ash': { unit: 'MBF', price: 150 }, 'White Birch': { unit: 'MBF', price: 155 }, 'Yellow/Black Birch': { unit: 'MBF', price: 100 }, 'Black Cherry': { unit: 'MBF', price: 150 }, 'Red Maple': { unit: 'MBF', price: 125 }, 'Beech': { unit: 'MBF', price: 0 }, 'Other Hardwood': { unit: 'MBF', price: 40 }, 'Hardwood Pallet': { unit: 'MBF', price: 25 }, 'Softwood Pulp': { unit: 'Cord', price: 0 }, 'Spruce/Fir Pulp': { unit: 'Cord', price: 0.60 }, 'Hemlock Pulp': { unit: 'Cord', price: 3 }, 'Hardwood Pulp': { unit: 'Cord', price: 4 } };
+const defaultPrices = { 'White Pine': { unit: 'MBF', price: 140 }, 'Spruce/Fir': { unit: 'MBF', price: 60 }, 'Hemlock': { unit: 'MBF', price: 40 }, 'Red Pine': { unit: 'MBF', price: 250 }, 'Other Softwood': { unit: 'MBF', price: 45 }, 'Softwood Pal/Tie': { unit: 'MBF', price: 30 }, 'Red Oak': { unit: 'MBF', price: 180 }, 'Black Oak': { unit: 'MBF', price: 145 }, 'White Oak': { unit: 'MBF', price: 275 }, 'Sugar Maple': { unit: 'MBF', price: 175 }, 'White Ash': { unit: 'MBF', price: 150 }, 'White Birch': { unit: 'MBF', price: 155 }, 'Yellow/Black Birch': { unit: 'MBF', price: 100 }, 'Black Cherry': { unit: 'MBF', price: 150 }, 'Red Maple': { unit: 'MBF', price: 125 }, 'Beech': { unit: 'MBF', price: 0 }, 'Other Hardwood': { unit: 'MBF', price: 40 }, 'Hardwood Pallet': { unit: 'MBF', price: 25 }, 'Softwood Pulp': { unit: 'Cord', price: 0 }, 'Spruce/Fir Pulp': { unit: 'Cord', price: 0.60 }, 'Hemlock Pulp': { unit: 'Cord', price: 3 }, 'Hardwood Pulp': { unit: 'Cord', price: 4 } };
+const propertyPriceOverrides = {};
+const properties = [
+  { name: 'Arms Acres', acres: 100, inventoryYear: 2025, species: [ { name: 'White Pine', volMBF: 130.0 }, { name: 'Hemlock', volMBF: 185.2 }, { name: 'Red Oak', volMBF: 221.2 }, { name: 'Sugar Maple', volMBF: 21.3 }, { name: 'White Ash', volMBF: 73.9 }, { name: 'Yellow/Black Birch', volMBF: 29.4 }, { name: 'Red Maple', volMBF: 36.1 }, { name: 'Other Hardwood', volMBF: 4.0 }, { name: 'Hardwood Pallet', volMBF: 73.4 }, { name: 'Hemlock Pulp', volCord: 1160.3 }, { name: 'Hardwood Pulp', volCord: 1075.0 } ] },
+  { name: 'Boone PTIF', acres: 94.4, inventoryYear: 2021, species: [ { name: 'White Pine', volMBF: 317.7 }, { name: 'Hemlock', volMBF: 39.3 }, { name: 'Softwood Pal/Tie', volMBF: 83.2 }, { name: 'Red Oak', volMBF: 166.6 }, { name: 'Black Oak', volMBF: 17.1 }, { name: 'Sugar Maple', volMBF: 12.2 }, { name: 'White Ash', volMBF: 1.9 }, { name: 'Yellow/Black Birch', volMBF: 42.4 }, { name: 'Black Cherry', volMBF: 37.8 }, { name: 'Red Maple', volMBF: 41.3 }, { name: 'Other Hardwood', volMBF: 21.8 }, { name: 'Hardwood Pallet', volMBF: 45 }, { name: 'Hemlock Pulp', volCord: 233.8 }, { name: 'Hardwood Pulp', volCord: 1111.3 } ] },
+  { name: 'Chase Memorial', acres: 100, inventoryYear: 2019, species: [ { name: 'White Pine', volMBF: 80.3 }, { name: 'Hemlock', volMBF: 14.5 }, { name: 'Softwood Pal/Tie', volMBF: 361.9 }, { name: 'Red Oak', volMBF: 86 }, { name: 'Black Cherry', volMBF: 3.5 }, { name: 'Red Maple', volMBF: 11.2 }, { name: 'Hardwood Pallet', volMBF: 22 }, { name: 'Hemlock Pulp', volCord: 69.6 }, { name: 'Hardwood Pulp', volCord: 547.8 } ] },
+  { name: 'David M. Smith', acres: 108, inventoryYear: 2021, species: [ { name: 'White Pine', volMBF: 243.5 }, { name: 'Hemlock', volMBF: 63.4 }, { name: 'Softwood Pal/Tie', volMBF: 37.5 }, { name: 'Red Oak', volMBF: 53.1 }, { name: 'Black Oak', volMBF: 4.3 }, { name: 'White Oak', volMBF: 5.8 }, { name: 'Sugar Maple', volMBF: 65 }, { name: 'Yellow/Black Birch', volMBF: 41.8 }, { name: 'Black Cherry', volMBF: 6.2 }, { name: 'Red Maple', volMBF: 31 }, { name: 'Other Hardwood', volMBF: 11.1 }, { name: 'Hardwood Pallet', volMBF: 43.1 }, { name: 'Hemlock Pulp', volCord: 160 }, { name: 'Hardwood Pulp', volCord: 844.1 } ] },
+  { name: 'Ehrich Memorial', acres: 123, inventoryYear: 2025, species: [ { name: 'White Pine', volMBF: 51.8 }, { name: 'Hemlock', volMBF: 21.7 }, { name: 'Red Oak', volMBF: 223.3 }, { name: 'Sugar Maple', volMBF: 20.8 }, { name: 'White Ash', volMBF: 9.3 }, { name: 'Yellow/Black Birch', volMBF: 43.3 }, { name: 'Black Cherry', volMBF: 0.6 }, { name: 'Red Maple', volMBF: 30.3 }, { name: 'Beech', volMBF: 15.1 }, { name: 'Hemlock Pulp', volCord: 232.3 }, { name: 'Hardwood Pulp', volCord: 1409.2 } ] },
+  { name: 'Harriet Carpenter Read', acres: 95, inventoryYear: 2016, species: [ { name: 'White Pine', volMBF: 105.3 }, { name: 'Spruce/Fir', volMBF: 52.8 }, { name: 'Hemlock', volMBF: 46.2 }, { name: 'Softwood Pal/Tie', volMBF: 57.9 }, { name: 'Red Oak', volMBF: 31.2 }, { name: 'Sugar Maple', volMBF: 42.6 }, { name: 'White Ash', volMBF: 44.8 }, { name: 'White Birch', volMBF: 3.4 }, { name: 'Yellow/Black Birch', volMBF: 44.6 }, { name: 'Black Cherry', volMBF: 64.9 }, { name: 'Red Maple', volMBF: 69.5 }, { name: 'Other Hardwood', volMBF: 48.4 }, { name: 'Hardwood Pallet', volMBF: 4 }, { name: 'Hemlock Pulp', volCord: 137.1 }, { name: 'Hardwood Pulp', volCord: 2110.2 } ] },
+  { name: 'Howland', acres: 68, inventoryYear: 2014, species: [ { name: 'White Pine', volMBF: 95.8 }, { name: 'Spruce/Fir', volMBF: 5.9 }, { name: 'Hemlock', volMBF: 29.8 }, { name: 'Red Oak', volMBF: 38.2 }, { name: 'Sugar Maple', volMBF: 21.8 }, { name: 'White Ash', volMBF: 8.8 }, { name: 'Yellow/Black Birch', volMBF: 10.2 }, { name: 'Black Cherry', volMBF: 3.1 }, { name: 'Red Maple', volMBF: 24.6 }, { name: 'Hemlock Pulp', volCord: 62.5 }, { name: 'Hardwood Pulp', volCord: 643.7 } ] },
+  { name: 'Roberts Welz', acres: 100, inventoryYear: 2019, species: [ { name: 'White Pine', volMBF: 96.7 }, { name: 'Spruce/Fir', volMBF: 449.4 }, { name: 'Hemlock', volMBF: 195.8 }, { name: 'Softwood Pal/Tie', volMBF: 57.5 }, { name: 'Sugar Maple', volMBF: 4.7 }, { name: 'Yellow/Black Birch', volMBF: 26.5 }, { name: 'Black Cherry', volMBF: 19.4 }, { name: 'Red Maple', volMBF: 71.1 }, { name: 'Hardwood Pallet', volMBF: 22.8 }, { name: 'Hardwood Pulp', volCord: 619.4 } ] },
+  { name: 'Powers', acres: 69, inventoryYear: 2016, species: [ { name: 'Red Oak', volMBF: 46 }, { name: 'Black Oak', volMBF: 24.5 }, { name: 'Sugar Maple', volMBF: 12.8 }, { name: 'White Ash', volMBF: 27.6 }, { name: 'Black Cherry', volMBF: 9.1 }, { name: 'Red Maple', volMBF: 21.3 }, { name: 'Other Hardwood', volMBF: 21.6 }, { name: 'Hardwood Pulp', volCord: 1237.5 } ] },
+  { name: 'Prichard Memorial Forest', acres: 104, inventoryYear: 2016, species: [ { name: 'White Pine', volMBF: 323.4 }, { name: 'Red Oak', volMBF: 233.6 }, { name: 'Black Oak', volMBF: 48.9 }, { name: 'White Oak', volMBF: 29.8 }, { name: 'Red Maple', volMBF: 14.7 }, { name: 'Hardwood Pulp', volCord: 1602 } ] },
+  { name: 'Perkins Memorial', acres: 82, inventoryYear: 2019, species: [ { name: 'White Pine', volMBF: 119.2 }, { name: 'Hemlock', volMBF: 61.8 }, { name: 'Softwood Pal/Tie', volMBF: 26 }, { name: 'Red Oak', volMBF: 223.3 }, { name: 'White Oak', volMBF: 22 }, { name: 'Red Maple', volMBF: 31.9 }, { name: 'Other Hardwood', volMBF: 44 }, { name: 'Hardwood Pallet', volMBF: 26.7 }, { name: 'Hemlock Pulp', volCord: 261.9 }, { name: 'Hardwood Pulp', volCord: 745.5 } ] },
+  { name: 'Edminster', acres: 40, inventoryYear: 2022, species: [ { name: 'White Pine', volMBF: 383.3 }, { name: 'Softwood Pal/Tie', volMBF: 259.4 }, { name: 'Red Oak', volMBF: 53 }, { name: 'Black Oak', volMBF: 11.3 }, { name: 'White Oak', volMBF: 4.8 }, { name: 'Red Maple', volMBF: 9.4 }, { name: 'Hardwood Pallet', volMBF: 11.5 }, { name: 'Hardwood Pulp', volCord: 444.5 } ] },
+  { name: 'TNC-McElwain Forest', acres: 40, inventoryYear: 2018, species: [ { name: 'White Pine', volMBF: 6 }, { name: 'Hemlock', volMBF: 8 }, { name: 'Other Softwood', volMBF: 4.7 }, { name: 'Softwood Pal/Tie', volMBF: 1.3 }, { name: 'Red Oak', volMBF: 2 }, { name: 'Sugar Maple', volMBF: 25.7 }, { name: 'White Ash', volMBF: 39 }, { name: 'Yellow/Black Birch', volMBF: 2.4 }, { name: 'Black Cherry', volMBF: 49.6 }, { name: 'Red Maple', volMBF: 33.2 }, { name: 'Hardwood Pallet', volMBF: 40.2 }, { name: 'Hemlock Pulp', volCord: 207 }, { name: 'Hardwood Pulp', volCord: 464.2 } ] },
+  { name: 'Warren Smith', acres: 107, inventoryYear: 2018, species: [ { name: 'Spruce/Fir', volMBF: 379 }, { name: 'Hemlock', volMBF: 38 }, { name: 'Sugar Maple', volMBF: 98.7 }, { name: 'White Ash', volMBF: 20.7 }, { name: 'White Birch', volMBF: 7.9 }, { name: 'Yellow/Black Birch', volMBF: 33.4 }, { name: 'Hemlock Pulp', volCord: 194.4 }, { name: 'Hardwood Pulp', volCord: 572.9 } ] },
+  { name: 'Wells Memorial', acres: 58, inventoryYear: 2019, species: [ { name: 'White Pine', volMBF: 12.7 }, { name: 'Hemlock', volMBF: 12.4 }, { name: 'Softwood Pal/Tie', volMBF: 10.1 }, { name: 'Red Oak', volMBF: 24.1 }, { name: 'Black Oak', volMBF: 3.5 }, { name: 'Sugar Maple', volMBF: 42.2 }, { name: 'White Ash', volMBF: 0.2 }, { name: 'Yellow/Black Birch', volMBF: 47.4 }, { name: 'Red Maple', volMBF: 0.2 }, { name: 'Beech', volMBF: 2 }, { name: 'Other Hardwood', volMBF: 0.2 }, { name: 'Hardwood Pallet', volMBF: 44.1 }, { name: 'Hardwood Pulp', volCord: 501 } ] },
+  { name: 'Beals 4 Corners', acres: 554, inventoryYear: 2022, species: [ { name: 'White Pine', volMBF: 2619.9 }, { name: 'Spruce/Fir', volMBF: 123.1 }, { name: 'Hemlock', volMBF: 336.3 }, { name: 'Red Pine', volMBF: 614.2 }, { name: 'Softwood Pal/Tie', volMBF: 255.6 }, { name: 'Red Oak', volMBF: 1979.6 }, { name: 'Yellow/Black Birch', volMBF: 15.1 }, { name: 'Black Cherry', volMBF: 14.6 }, { name: 'Red Maple', volMBF: 123.8 }, { name: 'Other Hardwood', volMBF: 230.1 }, { name: 'Hardwood Pallet', volMBF: 28.9 }, { name: 'Spruce/Fir Pulp', volCord: 193.3 }, { name: 'Hemlock Pulp', volCord: 1044.3 }, { name: 'Hardwood Pulp', volCord: 4770.9 } ] },
+  { name: 'Beals Burrage', acres: 125, inventoryYear: 2023, species: [ { name: 'White Pine', volMBF: 549.9 }, { name: 'Spruce/Fir', volMBF: 89.2 }, { name: 'Hemlock', volMBF: 64.3 }, { name: 'Other Softwood', volMBF: 35.3 }, { name: 'Softwood Pal/Tie', volMBF: 9.5 }, { name: 'Red Oak', volMBF: 37.7 }, { name: 'Yellow/Black Birch', volMBF: 0.4 }, { name: 'Red Maple', volMBF: 17.8 }, { name: 'Hardwood Pallet', volMBF: 4.9 }, { name: 'Hemlock Pulp', volCord: 141.5 }, { name: 'Hardwood Pulp', volCord: 203 } ] },
+  { name: 'Beals Packard Hill', acres: 35, inventoryYear: 2022, species: [ { name: 'White Pine', volMBF: 230.2 }, { name: 'Hemlock', volMBF: 10.6 }, { name: 'Softwood Pal/Tie', volMBF: 19.5 }, { name: 'Red Oak', volMBF: 62.9 }, { name: 'Red Maple', volMBF: 4.9 }, { name: 'Other Hardwood', volMBF: 9.2 }, { name: 'Hemlock Pulp', volCord: 28.4 }, { name: 'Hardwood Pulp', volCord: 328.8 } ] }
+];
+let changeLog = [];
+let currentView = 'all';
+let baselineValues = {};
+let pricesHaveChanged = false;
 
-    <script>
-        // Master price table (shared across all properties)
-        const masterPrices = {
-            'White Pine': { unit: 'MBF', price: 125 },
-            'Spruce/Fir': { unit: 'MBF', price: 60 },
-            'Hemlock': { unit: 'MBF', price: 30 },
-            'Red Pine': { unit: 'MBF', price: 250 },
-            'Other Softwood': { unit: 'MBF', price: 45 },
-            'Softwood Pal/Tie': { unit: 'MBF', price: 30 },
-            'Red Oak': { unit: 'MBF', price: 85 },
-            'Black Oak': { unit: 'MBF', price: 145 },
-            'White Oak': { unit: 'MBF', price: 275 },
-            'Sugar Maple': { unit: 'MBF', price: 175 },
-            'White Ash': { unit: 'MBF', price: 150 },
-            'White Birch': { unit: 'MBF', price: 155 },
-            'Yellow/Black Birch': { unit: 'MBF', price: 100 },
-            'Black Cherry': { unit: 'MBF', price: 150 },
-            'Red Maple': { unit: 'MBF', price: 125 },
-            'Beech': { unit: 'MBF', price: 0 },
-            'Other Hardwood': { unit: 'MBF', price: 40 },
-            'Hardwood Pallet': { unit: 'MBF', price: 25 },
-            'Softwood Pulp': { unit: 'Cord', price: 0 },
-            'Spruce/Fir Pulp': { unit: 'Cord', price: 0.60 },
-            'Hemlock Pulp': { unit: 'Cord', price: 3 },
-            'Hardwood Pulp': { unit: 'Cord', price: 4 }
-        };
-        
-        // Portfolio data
-        const properties = [
-            {
-                name: 'Arms Acres',
-                acres: 100,
-                inventoryYear: 2025,
-                previousTotal: 72649,
-                species: [
-                    { name: 'White Pine', volMBF: 130.0 },
-                    { name: 'Hemlock', volMBF: 185.2 },
-                    { name: 'Red Oak', volMBF: 221.2 },
-                    { name: 'Sugar Maple', volMBF: 21.3 },
-                    { name: 'White Ash', volMBF: 73.9 },
-                    { name: 'Yellow/Black Birch', volMBF: 29.4 },
-                    { name: 'Red Maple', volMBF: 36.1 },
-                    { name: 'Other Hardwood', volMBF: 4.0 },
-                    { name: 'Hardwood Pallet', volMBF: 73.4 },
-                    { name: 'Hemlock Pulp', volCord: 1160.3 },
-                    { name: 'Hardwood Pulp', volCord: 1075.0 }
-                ]
-            },
-            {
-                name: 'Boone PTIF',
-                acres: 94.4,
-                inventoryYear: 2021,
-                previousTotal: 155202.80,
-                species: [
-                    { name: 'White Pine', volMBF: 317.7 },
-                    { name: 'Hemlock', volMBF: 39.3 },
-                    { name: 'Softwood Pal/Tie', volMBF: 83.2 },
-                    { name: 'Red Oak', volMBF: 166.6 },
-                    { name: 'Black Oak', volMBF: 17.1 },
-                    { name: 'Sugar Maple', volMBF: 12.2 },
-                    { name: 'White Ash', volMBF: 1.9 },
-                    { name: 'Yellow/Black Birch', volMBF: 42.4 },
-                    { name: 'Black Cherry', volMBF: 37.8 },
-                    { name: 'Red Maple', volMBF: 41.3 },
-                    { name: 'Other Hardwood', volMBF: 21.8 },
-                    { name: 'Hardwood Pallet', volMBF: 45 },
-                    { name: 'Hemlock Pulp', volCord: 233.8 },
-                    { name: 'Hardwood Pulp', volCord: 1111.3 }
-                ]
-            },
-            {
-                name: 'Chase Memorial',
-                acres: 100,
-                inventoryYear: 2019,
-                previousTotal: 65168.60,
-                species: [
-                    { name: 'White Pine', volMBF: 80.3 },
-                    { name: 'Hemlock', volMBF: 14.5 },
-                    { name: 'Softwood Pal/Tie', volMBF: 361.9 },
-                    { name: 'Red Oak', volMBF: 86 },
-                    { name: 'Black Cherry', volMBF: 3.5 },
-                    { name: 'Red Maple', volMBF: 11.2 },
-                    { name: 'Hardwood Pallet', volMBF: 22 },
-                    { name: 'Hemlock Pulp', volCord: 69.6 },
-                    { name: 'Hardwood Pulp', volCord: 547.8 }
-                ]
-            },
-            {
-                name: 'David M. Smith',
-                acres: 108,
-                inventoryYear: 2021,
-                previousTotal: 113450.50,
-                species: [
-                    { name: 'White Pine', volMBF: 243.5 },
-                    { name: 'Hemlock', volMBF: 63.4 },
-                    { name: 'Softwood Pal/Tie', volMBF: 37.5 },
-                    { name: 'Red Oak', volMBF: 53.1 },
-                    { name: 'Black Oak', volMBF: 4.3 },
-                    { name: 'White Oak', volMBF: 5.8 },
-                    { name: 'Sugar Maple', volMBF: 65 },
-                    { name: 'Yellow/Black Birch', volMBF: 41.8 },
-                    { name: 'Black Cherry', volMBF: 6.2 },
-                    { name: 'Red Maple', volMBF: 31 },
-                    { name: 'Other Hardwood', volMBF: 11.1 },
-                    { name: 'Hardwood Pallet', volMBF: 43.1 },
-                    { name: 'Hemlock Pulp', volCord: 160 },
-                    { name: 'Hardwood Pulp', volCord: 844.1 }
-                ]
-            },
-            {
-                name: 'Ehrich Memorial',
-                acres: 123,
-                inventoryYear: 2025,
-                previousTotal: 124318.30,
-                species: [
-                    { name: 'White Pine', volMBF: 51.8 },
-                    { name: 'Hemlock', volMBF: 21.7 },
-                    { name: 'Red Oak', volMBF: 223.3 },
-                    { name: 'Sugar Maple', volMBF: 20.8 },
-                    { name: 'White Ash', volMBF: 9.3 },
-                    { name: 'Yellow/Black Birch', volMBF: 43.3 },
-                    { name: 'Black Cherry', volMBF: 0.6 },
-                    { name: 'Red Maple', volMBF: 30.3 },
-                    { name: 'Beech', volMBF: 15.1 },
-                    { name: 'Hemlock Pulp', volCord: 232.3 },
-                    { name: 'Hardwood Pulp', volCord: 1409.2 }
-                ]
-            },
-            {
-                name: 'Harriet Carpenter Read',
-                acres: 95,
-                inventoryYear: 2016,
-                previousTotal: 93564.50,
-                species: [
-                    { name: 'White Pine', volMBF: 105.3 },
-                    { name: 'Spruce/Fir', volMBF: 52.8 },
-                    { name: 'Hemlock', volMBF: 46.2 },
-                    { name: 'Softwood Pal/Tie', volMBF: 57.9 },
-                    { name: 'Red Oak', volMBF: 31.2 },
-                    { name: 'Sugar Maple', volMBF: 42.6 },
-                    { name: 'White Ash', volMBF: 44.8 },
-                    { name: 'White Birch', volMBF: 3.4 },
-                    { name: 'Yellow/Black Birch', volMBF: 44.6 },
-                    { name: 'Black Cherry', volMBF: 64.9 },
-                    { name: 'Red Maple', volMBF: 69.5 },
-                    { name: 'Other Hardwood', volMBF: 48.4 },
-                    { name: 'Hardwood Pallet', volMBF: 4 },
-                    { name: 'Hemlock Pulp', volCord: 137.1 },
-                    { name: 'Hardwood Pulp', volCord: 2110.2 }
-                ]
-            },
-            {
-                name: 'Howland',
-                acres: 68,
-                inventoryYear: 2014,
-                previousTotal: 51111.53,
-                species: [
-                    { name: 'White Pine', volMBF: 95.8 },
-                    { name: 'Spruce/Fir', volMBF: 5.9 },
-                    { name: 'Hemlock', volMBF: 29.8 },
-                    { name: 'Red Oak', volMBF: 38.2 },
-                    { name: 'Sugar Maple', volMBF: 21.8 },
-                    { name: 'White Ash', volMBF: 8.8 },
-                    { name: 'Yellow/Black Birch', volMBF: 10.2 },
-                    { name: 'Black Cherry', volMBF: 3.1 },
-                    { name: 'Red Maple', volMBF: 24.6 },
-                    { name: 'Hemlock Pulp', volCord: 62.5 },
-                    { name: 'Hardwood Pulp', volCord: 643.7 }
-                ]
-            },
-            {
-                name: 'Roberts Welz',
-                acres: 100,
-                inventoryYear: 2019,
-                previousTotal: 89441,
-                species: [
-                    { name: 'White Pine', volMBF: 96.7 },
-                    { name: 'Spruce/Fir', volMBF: 449.4 },
-                    { name: 'Hemlock', volMBF: 195.8 },
-                    { name: 'Softwood Pal/Tie', volMBF: 57.5 },
-                    { name: 'Sugar Maple', volMBF: 4.7 },
-                    { name: 'Yellow/Black Birch', volMBF: 26.5 },
-                    { name: 'Black Cherry', volMBF: 19.4 },
-                    { name: 'Red Maple', volMBF: 71.1 },
-                    { name: 'Hardwood Pallet', volMBF: 22.8 },
-                    { name: 'Hardwood Pulp', volCord: 619.4 }
-                ]
-            },
-            {
-                name: 'Powers',
-                acres: 69,
-                inventoryYear: 2016,
-                previousTotal: 48395.50,
-                species: [
-                    { name: 'Red Oak', volMBF: 46 },
-                    { name: 'Black Oak', volMBF: 24.5 },
-                    { name: 'Sugar Maple', volMBF: 12.8 },
-                    { name: 'White Ash', volMBF: 27.6 },
-                    { name: 'Black Cherry', volMBF: 9.1 },
-                    { name: 'Red Maple', volMBF: 21.3 },
-                    { name: 'Other Hardwood', volMBF: 21.6 },
-                    { name: 'Hardwood Pulp', volCord: 1237.5 }
-                ]
-            },
-            {
-                name: 'Prichard Memorial Forest',
-                acres: 104,
-                inventoryYear: 2016,
-                previousTotal: 169035,
-                species: [
-                    { name: 'White Pine', volMBF: 323.4 },
-                    { name: 'Red Oak', volMBF: 233.6 },
-                    { name: 'Black Oak', volMBF: 48.9 },
-                    { name: 'White Oak', volMBF: 29.8 },
-                    { name: 'Red Maple', volMBF: 14.7 },
-                    { name: 'Hardwood Pulp', volCord: 1602 }
-                ]
-            },
-            {
-                name: 'Perkins Memorial',
-                acres: 82,
-                inventoryYear: 2019,
-                previousTotal: 127527.90,
-                species: [
-                    { name: 'White Pine', volMBF: 119.2 },
-                    { name: 'Hemlock', volMBF: 61.8 },
-                    { name: 'Softwood Pal/Tie', volMBF: 26 },
-                    { name: 'Red Oak', volMBF: 223.3 },
-                    { name: 'White Oak', volMBF: 22 },
-                    { name: 'Red Maple', volMBF: 31.9 },
-                    { name: 'Other Hardwood', volMBF: 44 },
-                    { name: 'Hardwood Pallet', volMBF: 26.7 },
-                    { name: 'Hemlock Pulp', volCord: 261.9 },
-                    { name: 'Hardwood Pulp', volCord: 745.5 }
-                ]
-            },
-            {
-                name: 'Edminster',
-                acres: 40,
-                inventoryYear: 2022,
-                previousTotal: 85944,
-                species: [
-                    { name: 'White Pine', volMBF: 383.3 },
-                    { name: 'Softwood Pal/Tie', volMBF: 259.4 },
-                    { name: 'Red Oak', volMBF: 53 },
-                    { name: 'Black Oak', volMBF: 11.3 },
-                    { name: 'White Oak', volMBF: 4.8 },
-                    { name: 'Red Maple', volMBF: 9.4 },
-                    { name: 'Hardwood Pallet', volMBF: 11.5 },
-                    { name: 'Hardwood Pulp', volCord: 444.5 }
-                ]
-            },
-            {
-                name: 'TNC-McElwain Forest',
-                acres: 40,
-                inventoryYear: 2018,
-                previousTotal: 33721,
-                species: [
-                    { name: 'White Pine', volMBF: 6 },
-                    { name: 'Hemlock', volMBF: 8 },
-                    { name: 'Other Softwood', volMBF: 4.7 },
-                    { name: 'Softwood Pal/Tie', volMBF: 1.3 },
-                    { name: 'Red Oak', volMBF: 2 },
-                    { name: 'Sugar Maple', volMBF: 25.7 },
-                    { name: 'White Ash', volMBF: 39 },
-                    { name: 'Yellow/Black Birch', volMBF: 2.4 },
-                    { name: 'Black Cherry', volMBF: 49.6 },
-                    { name: 'Red Maple', volMBF: 33.2 },
-                    { name: 'Hardwood Pallet', volMBF: 40.2 },
-                    { name: 'Hemlock Pulp', volCord: 207 },
-                    { name: 'Hardwood Pulp', volCord: 464.2 }
-                ]
-            },
-            {
-                name: 'Warren Smith',
-                acres: 107,
-                inventoryYear: 2018,
-                previousTotal: 69057.45,
-                species: [
-                    { name: 'Spruce/Fir', volMBF: 379 },
-                    { name: 'Hemlock', volMBF: 38 },
-                    { name: 'Sugar Maple', volMBF: 98.7 },
-                    { name: 'White Ash', volMBF: 20.7 },
-                    { name: 'White Birch', volMBF: 7.9 },
-                    { name: 'Yellow/Black Birch', volMBF: 33.4 },
-                    { name: 'Hemlock Pulp', volCord: 194.4 },
-                    { name: 'Hardwood Pulp', volCord: 572.9 }
-                ]
-            },
-            {
-                name: 'Wells Memorial',
-                acres: 58,
-                inventoryYear: 2019,
-                previousTotal: 34343,
-                species: [
-                    { name: 'White Pine', volMBF: 12.7 },
-                    { name: 'Hemlock', volMBF: 12.4 },
-                    { name: 'Softwood Pal/Tie', volMBF: 10.1 },
-                    { name: 'Red Oak', volMBF: 24.1 },
-                    { name: 'Black Oak', volMBF: 3.5 },
-                    { name: 'Sugar Maple', volMBF: 42.2 },
-                    { name: 'White Ash', volMBF: 0.2 },
-                    { name: 'Yellow/Black Birch', volMBF: 47.4 },
-                    { name: 'Red Maple', volMBF: 0.2 },
-                    { name: 'Beech', volMBF: 2 },
-                    { name: 'Other Hardwood', volMBF: 0.2 },
-                    { name: 'Hardwood Pallet', volMBF: 44.1 },
-                    { name: 'Hardwood Pulp', volCord: 501 }
-                ]
-            },
-            {
-                name: 'Beals 4 Corners',
-                acres: 554,
-                inventoryYear: 2022,
-                previousTotal: 1228748.26,
-                species: [
-                    { name: 'White Pine', volMBF: 2619.9 },
-                    { name: 'Spruce/Fir', volMBF: 123.1 },
-                    { name: 'Hemlock', volMBF: 336.3 },
-                    { name: 'Red Pine', volMBF: 614.2 },
-                    { name: 'Softwood Pal/Tie', volMBF: 255.6 },
-                    { name: 'Red Oak', volMBF: 1979.6 },
-                    { name: 'Yellow/Black Birch', volMBF: 15.1 },
-                    { name: 'Black Cherry', volMBF: 14.6 },
-                    { name: 'Red Maple', volMBF: 123.8 },
-                    { name: 'Other Hardwood', volMBF: 230.1 },
-                    { name: 'Hardwood Pallet', volMBF: 28.9 },
-                    { name: 'Spruce/Fir Pulp', volCord: 193.3 },
-                    { name: 'Hemlock Pulp', volCord: 1044.3 },
-                    { name: 'Hardwood Pulp', volCord: 4770.9 }
-                ]
-            },
-            {
-                name: 'Beals Burrage',
-                acres: 125,
-                inventoryYear: 2023,
-                previousTotal: 112118.18,
-                species: [
-                    { name: 'White Pine', volMBF: 549.9 },
-                    { name: 'Spruce/Fir', volMBF: 89.2 },
-                    { name: 'Hemlock', volMBF: 64.3 },
-                    { name: 'Other Softwood', volMBF: 35.3 },
-                    { name: 'Softwood Pal/Tie', volMBF: 9.5 },
-                    { name: 'Red Oak', volMBF: 37.7 },
-                    { name: 'Yellow/Black Birch', volMBF: 0.4 },
-                    { name: 'Red Maple', volMBF: 17.8 },
-                    { name: 'Hardwood Pallet', volMBF: 4.9 },
-                    { name: 'Hemlock Pulp', volCord: 141.5 },
-                    { name: 'Hardwood Pulp', volCord: 203 }
-                ]
-            },
-            {
-                name: 'Beals Packard Hill',
-                acres: 35,
-                inventoryYear: 2022,
-                previousTotal: 62019.44,
-                species: [
-                    { name: 'White Pine', volMBF: 230.2 },
-                    { name: 'Hemlock', volMBF: 10.6 },
-                    { name: 'Softwood Pal/Tie', volMBF: 19.5 },
-                    { name: 'Red Oak', volMBF: 62.9 },
-                    { name: 'Red Maple', volMBF: 4.9 },
-                    { name: 'Other Hardwood', volMBF: 9.2 },
-                    { name: 'Hemlock Pulp', volCord: 28.4 },
-                    { name: 'Hardwood Pulp', volCord: 328.8 }
-                ]
-            }
-        ];
-        
-        let changeLog = [];
-        let currentView = 'all';
-        
-        // Initialize
-        function init() {
-            renderPriceTable();
-            renderPropertyNav();
-            showAllProperties();
-        }
-        
-        function renderPriceTable() {
-            const container = document.getElementById('price-table-container');
-            
-            // Group species by category
-            const categories = {
-                'Softwood (MBF)': [],
-                'Hardwood (MBF)': [],
-                'Pulpwood (Cord)': []
-            };
-            
-            Object.entries(masterPrices).forEach(([species, data]) => {
-                if (species.includes('Pulp')) {
-                    categories['Pulpwood (Cord)'].push({ name: species, ...data });
-                } else if (data.unit === 'MBF' && (
-                    species.includes('Pine') || 
-                    species.includes('Spruce') || 
-                    species.includes('Fir') || 
-                    species.includes('Hemlock') ||
-                    species.includes('Softwood')
-                )) {
-                    categories['Softwood (MBF)'].push({ name: species, ...data });
-                } else {
-                    categories['Hardwood (MBF)'].push({ name: species, ...data });
-                }
-            });
-            
-            let html = '';
-            
-            Object.entries(categories).forEach(([category, items]) => {
-                if (items.length === 0) return;
-                
-                html += `<div class="price-category-header">${category}</div>`;
-                
-                items.forEach(item => {
-                    html += `
-                        <div class="price-row">
-                            <div class="price-row-name">${item.name}</div>
-                            <div class="price-row-unit">${item.unit}</div>
-                            <div class="price-row-value">
-                                <input 
-                                    type="number" 
-                                    class="price-input-inline" 
-                                    value="${item.price}" 
-                                    step="0.01"
-                                    data-species="${item.name}"
-                                    onchange="updatePriceInline(this)"
-                                />
-                                <button 
-                                    class="price-update-btn"
-                                    onclick="updatePriceInline(this.previousElementSibling)"
-                                >
-                                    Update
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                });
-            });
-            
-            container.innerHTML = html;
-        }
-        
-        function updatePriceInline(input) {
-            const species = input.dataset.species;
-            const newPrice = parseFloat(input.value);
-            
-            if (isNaN(newPrice)) {
-                alert('Please enter a valid price');
-                input.value = masterPrices[species].price;
-                return;
-            }
-            
-            const oldPrice = masterPrices[species].price;
-            
-            if (newPrice === oldPrice) return;
-            
-            masterPrices[species].price = newPrice;
-            
-            const change = newPrice - oldPrice;
-            const changePercent = (change / oldPrice) * 100;
-            
-            // Log the change
-            const timestamp = new Date().toLocaleString('en-US', { 
-                month: 'short', 
-                day: 'numeric', 
-                hour: 'numeric', 
-                minute: '2-digit',
-                hour12: true 
-            });
-            
-            changeLog.unshift({
-                timestamp,
-                species,
-                oldPrice,
-                newPrice,
-                change,
-                changePercent
-            });
-            
-            renderChangeLog();
-            
-            // Refresh current view
-            if (currentView === 'all') {
-                showAllProperties();
-            } else {
-                showProperty(currentView);
-            }
-            
-            // Update property nav values
-            renderPropertyNav();
-            updateNavActive();
-        }
-        
-        function renderPropertyNav() {
-            const nav = document.getElementById('property-nav');
-            const allPropsBtn = nav.querySelector('.all-properties-btn').parentElement;
-            
-            properties.forEach((prop, index) => {
-                const li = document.createElement('li');
-                li.className = 'property-nav-item';
-                
-                const value = calculatePropertyTotal(prop);
-                
-                li.innerHTML = `
-                    <button class="property-nav-btn" onclick="showProperty(${index})">
-                        <span>${prop.name}</span>
-                        <span class="property-value">$${formatNumber(value)}</span>
-                    </button>
-                `;
-                nav.appendChild(li);
-            });
-        }
-        
-        function calculateSpeciesValue(species) {
-            const priceData = masterPrices[species.name];
-            if (!priceData) return 0;
-            
-            if (species.volMBF !== undefined) {
-                return species.volMBF * priceData.price;
-            } else if (species.volCord !== undefined) {
-                return species.volCord * priceData.price;
-            }
-            return 0;
-        }
-        
-        function calculatePropertyTotal(property) {
-            return property.species.reduce((total, species) => {
-                return total + calculateSpeciesValue(species);
-            }, 0);
-        }
-        
-        function formatNumber(num) {
-            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        }
-        
-        function formatCurrency(num) {
-            return '$' + formatNumber(num);
-        }
-        
-        function calculatePortfolioStats() {
-            let totalValue = 0;
-            let totalPrevious = 0;
-            let totalAcres = 0;
-            
-            properties.forEach(prop => {
-                totalValue += calculatePropertyTotal(prop);
-                totalPrevious += prop.previousTotal;
-                totalAcres += prop.acres;
-            });
-            
-            const change = totalValue - totalPrevious;
-            const changePercent = (change / totalPrevious) * 100;
-            
-            return {
-                totalValue,
-                totalPrevious,
-                totalAcres,
-                change,
-                changePercent,
-                valuePerAcre: totalValue / totalAcres
-            };
-        }
-        
-        function showAllProperties() {
-            currentView = 'all';
-            updateNavActive();
-            
-            const stats = calculatePortfolioStats();
-            
-            const html = `
-                <div class="portfolio-header">
-                    <h1 class="portfolio-title">Portfolio Overview</h1>
-                    <div class="portfolio-meta">${properties.length} Properties · ${formatNumber(stats.totalAcres)} Acres</div>
-                </div>
-                
-                <div class="summary-grid">
-                    <div class="summary-card">
-                        <div class="summary-label">Total Portfolio Value</div>
-                        <div class="summary-value">${formatCurrency(stats.totalValue)}</div>
-                        <div class="summary-change ${stats.change >= 0 ? 'positive' : 'negative'}">
-                            ${stats.change >= 0 ? '▲' : '▼'} ${formatCurrency(Math.abs(stats.change))} (${Math.abs(stats.changePercent).toFixed(2)}%)
-                        </div>
-                    </div>
-                    
-                    <div class="summary-card">
-                        <div class="summary-label">Total Acres</div>
-                        <div class="summary-value">${formatNumber(stats.totalAcres)}</div>
-                        <div class="summary-change">Across ${properties.length} properties</div>
-                    </div>
-                    
-                    <div class="summary-card">
-                        <div class="summary-label">Value Per Acre</div>
-                        <div class="summary-value">${formatCurrency(stats.valuePerAcre)}</div>
-                        <div class="summary-change">Portfolio average</div>
-                    </div>
-                </div>
-                
-                ${properties.map((prop, index) => {
-                    const total = calculatePropertyTotal(prop);
-                    const change = total - prop.previousTotal;
-                    const changePercent = (change / prop.previousTotal) * 100;
-                    const valuePerAcre = total / prop.acres;
-                    
-                    return `
-                        <div class="property-detail">
-                            <div class="property-header">
-                                <div class="property-title-group">
-                                    <h2>${prop.name}</h2>
-                                    <div class="property-meta">${prop.acres} acres · Inventory ${prop.inventoryYear}</div>
-                                </div>
-                                <div class="property-stats">
-                                    <div class="total-value">${formatCurrency(total)}</div>
-                                    <div class="value-per-acre">${formatCurrency(valuePerAcre)}/acre</div>
-                                </div>
-                            </div>
-                            
-                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
-                                <div>
-                                    <div class="summary-label">Current Value</div>
-                                    <div style="font-size: 1.25rem; font-weight: 600; color: var(--forest-dark);">${formatCurrency(total)}</div>
-                                </div>
-                                <div>
-                                    <div class="summary-label">Previous Quarter</div>
-                                    <div style="font-size: 1.25rem; font-weight: 600; color: var(--text-secondary);">${formatCurrency(prop.previousTotal)}</div>
-                                </div>
-                                <div>
-                                    <div class="summary-label">Change</div>
-                                    <div class="summary-change ${change >= 0 ? 'positive' : 'negative'}" style="font-size: 1.25rem; font-weight: 600;">
-                                        ${change >= 0 ? '▲' : '▼'} ${formatCurrency(Math.abs(change))} (${Math.abs(changePercent).toFixed(2)}%)
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }).join('')}
-            `;
-            
-            document.getElementById('right-panel').innerHTML = html;
-        }
-        
-        function showProperty(index) {
-            currentView = index;
-            updateNavActive();
-            
-            const prop = properties[index];
-            const total = calculatePropertyTotal(prop);
-            const change = total - prop.previousTotal;
-            const changePercent = (change / prop.previousTotal) * 100;
-            const valuePerAcre = total / prop.acres;
-            
-            // Group species by category
-            const softwood = [];
-            const hardwood = [];
-            const pulpwood = [];
-            
-            prop.species.forEach(species => {
-                const priceData = masterPrices[species.name];
-                if (!priceData) return;
-                
-                const value = calculateSpeciesValue(species);
-                const item = {
-                    ...species,
-                    unit: priceData.unit,
-                    price: priceData.price,
-                    value: value
-                };
-                
-                if (species.name.includes('Pulp')) {
-                    pulpwood.push(item);
-                } else if (priceData.unit === 'MBF' && (
-                    species.name.includes('Pine') || 
-                    species.name.includes('Spruce') || 
-                    species.name.includes('Fir') || 
-                    species.name.includes('Hemlock') ||
-                    species.name.includes('Softwood')
-                )) {
-                    softwood.push(item);
-                } else {
-                    hardwood.push(item);
-                }
-            });
-            
-            const renderSpeciesTable = (category, species) => {
-                if (species.length === 0) return '';
-                
-                const categoryTotal = species.reduce((sum, s) => sum + s.value, 0);
-                
-                return `
-                    <tr class="category-header">
-                        <td colspan="5">${category} (${formatCurrency(categoryTotal)})</td>
-                    </tr>
-                    ${species.map(s => {
-                        const vol = s.volMBF !== undefined ? s.volMBF : s.volCord;
-                        return `
-                            <tr>
-                                <td>${s.name}</td>
-                                <td class="number">${formatNumber(vol)}</td>
-                                <td class="number">${s.unit}</td>
-                                <td class="number">${formatCurrency(s.price)}</td>
-                                <td class="number">${formatCurrency(s.value)}</td>
-                            </tr>
-                        `;
-                    }).join('')}
-                `;
-            };
-            
-            const html = `
-                <div class="portfolio-header">
-                    <h1 class="portfolio-title">${prop.name}</h1>
-                    <div class="portfolio-meta">${prop.acres} acres · Inventory ${prop.inventoryYear}</div>
-                </div>
-                
-                <div class="property-detail">
-                    <div class="property-header">
-                        <div class="property-title-group">
-                            <h2>Valuation Summary</h2>
-                        </div>
-                        <div class="property-stats">
-                            <div class="total-value">${formatCurrency(total)}</div>
-                            <div class="value-per-acre">${formatCurrency(valuePerAcre)}/acre</div>
-                        </div>
-                    </div>
-                    
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
-                        <div>
-                            <div class="summary-label">Current Value</div>
-                            <div style="font-size: 1.5rem; font-weight: 600; color: var(--forest-dark);">${formatCurrency(total)}</div>
-                        </div>
-                        <div>
-                            <div class="summary-label">Previous Quarter</div>
-                            <div style="font-size: 1.5rem; font-weight: 600; color: var(--text-secondary);">${formatCurrency(prop.previousTotal)}</div>
-                        </div>
-                        <div>
-                            <div class="summary-label">Quarterly Change</div>
-                            <div class="summary-change ${change >= 0 ? 'positive' : 'negative'}" style="font-size: 1.5rem; font-weight: 600;">
-                                ${change >= 0 ? '▲' : '▼'} ${formatCurrency(Math.abs(change))} (${Math.abs(changePercent).toFixed(2)}%)
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                        <h3 style="font-size: 1.1rem; font-weight: 600; color: var(--forest-dark);">Species Breakdown</h3>
-                        <button class="edit-volume-btn" onclick="openVolumeEditor(${index})">Edit Volumes</button>
-                    </div>
-                    
-                    <table class="species-table">
-                        <thead>
-                            <tr>
-                                <th>Species / Product</th>
-                                <th class="number">Volume</th>
-                                <th class="number">Unit</th>
-                                <th class="number">Price</th>
-                                <th class="number">Value</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${renderSpeciesTable('Softwood', softwood)}
-                            ${renderSpeciesTable('Hardwood', hardwood)}
-                            ${renderSpeciesTable('Pulpwood', pulpwood)}
-                        </tbody>
-                    </table>
-                    
-                    <button class="export-btn" onclick="exportPropertyCSV(${index})">Export to CSV</button>
-                </div>
-            `;
-            
-            document.getElementById('right-panel').innerHTML = html;
-        }
-        
-        function updateNavActive() {
-            document.querySelectorAll('.property-nav-btn').forEach((btn, index) => {
-                btn.classList.remove('active');
-            });
-            
-            if (currentView === 'all') {
-                document.querySelector('.all-properties-btn').classList.add('active');
-            } else {
-                document.querySelectorAll('.property-nav-btn')[currentView + 1].classList.add('active');
-            }
-        }
-        
-        function updatePrice() {
-            const species = document.getElementById('species-select').value;
-            const newPrice = parseFloat(document.getElementById('price-input').value);
-            
-            if (!species || isNaN(newPrice)) {
-                alert('Please select a species and enter a valid price');
-                return;
-            }
-            
-            const oldPrice = masterPrices[species].price;
-            masterPrices[species].price = newPrice;
-            
-            const change = newPrice - oldPrice;
-            const changePercent = (change / oldPrice) * 100;
-            
-            // Log the change
-            const timestamp = new Date().toLocaleString('en-US', { 
-                month: 'short', 
-                day: 'numeric', 
-                hour: 'numeric', 
-                minute: '2-digit',
-                hour12: true 
-            });
-            
-            changeLog.unshift({
-                timestamp,
-                species,
-                oldPrice,
-                newPrice,
-                change,
-                changePercent
-            });
-            
-            renderChangeLog();
-            
-            // Refresh current view
-            if (currentView === 'all') {
-                showAllProperties();
-            } else {
-                showProperty(currentView);
-            }
-            
-            // Update property nav values
-            renderPropertyNav();
-            updateNavActive();
-            
-            // Clear inputs
-            document.getElementById('price-input').value = '';
-        }
-        
-        function renderChangeLog() {
-            const logEl = document.getElementById('change-log');
-            
-            if (changeLog.length === 0) {
-                logEl.innerHTML = '<div style="color: var(--earth-tan); font-size: 0.8rem; text-align: center; padding: 1rem;">No changes yet</div>';
-                return;
-            }
-            
-            logEl.innerHTML = changeLog.slice(0, 10).map(entry => {
-                if (entry.type === 'volume') {
-                    const change = entry.newValue - entry.oldValue;
-                    const changePercent = (change / entry.oldValue) * 100;
-                    return `
-                        <div class="change-entry">
-                            <div class="change-timestamp">${entry.timestamp}</div>
-                            <div style="margin-top: 0.25rem;">
-                                <strong>${entry.property}</strong> - ${entry.species}
-                            </div>
-                            <div style="font-size: 0.7rem; margin-top: 0.15rem; color: var(--earth-tan);">
-                                ${entry.oldValue.toFixed(1)} → ${entry.newValue.toFixed(1)} ${entry.unit}
-                                <span style="color: ${change >= 0 ? 'var(--success)' : 'var(--negative)'}">
-                                    (${change >= 0 ? '+' : ''}${changePercent.toFixed(1)}%)
-                                </span>
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    return `
-                        <div class="change-entry">
-                            <div class="change-timestamp">${entry.timestamp}</div>
-                            <div style="margin-top: 0.25rem;">
-                                <strong>${entry.species}</strong>: $${entry.oldPrice.toFixed(2)} → $${entry.newPrice.toFixed(2)}
-                                <span style="color: ${entry.change >= 0 ? 'var(--success)' : 'var(--negative)'}">
-                                    (${entry.change >= 0 ? '+' : ''}${entry.changePercent.toFixed(1)}%)
-                                </span>
-                            </div>
-                        </div>
-                    `;
-                }
-            }).join('');
-        }
-        
-        function exportPropertyCSV(index) {
-            const prop = properties[index];
-            const total = calculatePropertyTotal(prop);
-            
-            let csv = 'Species/Product,Volume,Unit,Price ($/Unit),Value ($)\n';
-            
-            prop.species.forEach(species => {
-                const priceData = masterPrices[species.name];
-                if (!priceData) return;
-                
-                const vol = species.volMBF !== undefined ? species.volMBF : species.volCord;
-                const value = calculateSpeciesValue(species);
-                
-                csv += `"${species.name}",${vol},${priceData.unit},${priceData.price},${value.toFixed(2)}\n`;
-            });
-            
-            csv += `\nTotal,,,,$${total.toFixed(2)}\n`;
-            csv += `Acres,${prop.acres},,,\n`;
-            csv += `Value per Acre,,,,$${(total / prop.acres).toFixed(2)}\n`;
-            
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${prop.name.replace(/\s+/g, '_')}_Valuation.csv`;
-            a.click();
-        }
-        
-        function openVolumeEditor(index) {
-            const prop = properties[index];
-            
-            const modalHTML = `
-                <div class="modal-overlay" onclick="closeVolumeEditor(event)">
-                    <div class="modal" onclick="event.stopPropagation()">
-                        <div class="modal-header">
-                            <h2 class="modal-title">Edit Volumes - ${prop.name}</h2>
-                            <button class="modal-close" onclick="closeVolumeEditor()">&times;</button>
-                        </div>
-                        
-                        <form class="volume-edit-form" id="volume-form">
-                            ${prop.species.map((species, speciesIndex) => {
-                                const priceData = masterPrices[species.name];
-                                if (!priceData) return '';
-                                
-                                const vol = species.volMBF !== undefined ? species.volMBF : species.volCord;
-                                const fieldName = species.volMBF !== undefined ? 'volMBF' : 'volCord';
-                                
-                                return `
-                                    <div class="volume-input-group">
-                                        <div>
-                                            <label>${species.name}</label>
-                                            <input 
-                                                type="number" 
-                                                step="0.1" 
-                                                value="${vol}" 
-                                                data-property-index="${index}"
-                                                data-species-index="${speciesIndex}"
-                                                data-field="${fieldName}"
-                                                class="volume-input"
-                                            />
-                                        </div>
-                                        <div class="volume-unit">${priceData.unit}</div>
-                                    </div>
-                                `;
-                            }).join('')}
-                        </form>
-                        
-                        <div class="modal-actions">
-                            <button class="modal-btn secondary" onclick="closeVolumeEditor()">Cancel</button>
-                            <button class="modal-btn primary" onclick="saveVolumes()">Save Changes</button>
-                        </div>
-                    </div>
-                </div>
-            `;
-            
-            document.body.insertAdjacentHTML('beforeend', modalHTML);
-        }
-        
-        function closeVolumeEditor(event) {
-            if (event && event.target.className !== 'modal-overlay' && event.target.className !== 'modal-close') {
-                return;
-            }
-            const overlay = document.querySelector('.modal-overlay');
-            if (overlay) {
-                overlay.style.opacity = '0';
-                setTimeout(() => overlay.remove(), 200);
-            }
-        }
-        
-        function saveVolumes() {
-            const inputs = document.querySelectorAll('.volume-input');
-            const changes = [];
-            
-            inputs.forEach(input => {
-                const propIndex = parseInt(input.dataset.propertyIndex);
-                const speciesIndex = parseInt(input.dataset.speciesIndex);
-                const field = input.dataset.field;
-                const newValue = parseFloat(input.value);
-                
-                const oldValue = properties[propIndex].species[speciesIndex][field];
-                
-                if (newValue !== oldValue && !isNaN(newValue)) {
-                    properties[propIndex].species[speciesIndex][field] = newValue;
-                    changes.push({
-                        property: properties[propIndex].name,
-                        species: properties[propIndex].species[speciesIndex].name,
-                        oldValue,
-                        newValue,
-                        unit: masterPrices[properties[propIndex].species[speciesIndex].name].unit
-                    });
-                }
-            });
-            
-            if (changes.length > 0) {
-                // Log changes
-                const timestamp = new Date().toLocaleString('en-US', { 
-                    month: 'short', 
-                    day: 'numeric', 
-                    hour: 'numeric', 
-                    minute: '2-digit',
-                    hour12: true 
-                });
-                
-                changes.forEach(change => {
-                    changeLog.unshift({
-                        timestamp,
-                        type: 'volume',
-                        property: change.property,
-                        species: change.species,
-                        oldValue: change.oldValue,
-                        newValue: change.newValue,
-                        unit: change.unit
-                    });
-                });
-                
-                renderChangeLog();
-                
-                // Refresh current view
-                const propIndex = parseInt(inputs[0].dataset.propertyIndex);
-                showProperty(propIndex);
-                
-                // Update nav
-                renderPropertyNav();
-                updateNavActive();
-            }
-            
-            closeVolumeEditor();
-        }
-        
-        // Initialize on load
-        init();
-    </script>
-</body>
-</html>
+function captureBaseline() { properties.forEach((prop, i) => { baselineValues[i] = calculatePropertyTotal(prop, i); }); }
+function markPricesChanged() { pricesHaveChanged = true; }
+function getBaseline(i) { return baselineValues[i] || 0; }
+function getPortfolioBaseline() { return Object.values(baselineValues).reduce((s, v) => s + v, 0); }
+
+function init() { renderPriceTable(); captureBaseline(); renderPropertyNav(); showAllProperties(); }
+
+function renderPriceTable() {
+  const container = document.getElementById('price-table-container');
+  const categories = { 'Softwood (MBF)': [], 'Hardwood (MBF)': [], 'Pulpwood (Cord)': [] };
+  Object.entries(masterPrices).forEach(([species, data]) => {
+    if (species.includes('Pulp')) categories['Pulpwood (Cord)'].push({ name: species, ...data });
+    else if (data.unit === 'MBF' && (species.includes('Pine') || species.includes('Spruce') || species.includes('Fir') || species.includes('Hemlock') || species.includes('Softwood'))) categories['Softwood (MBF)'].push({ name: species, ...data });
+    else categories['Hardwood (MBF)'].push({ name: species, ...data });
+  });
+  let html = '';
+  Object.entries(categories).forEach(([category, items]) => {
+    if (!items.length) return;
+    html += `<div class="price-category-header">${category}</div>`;
+    items.forEach(item => {
+      html += `<div class="price-row"><div class="price-row-name">${item.name}</div><div class="price-row-unit">${item.unit}</div><div class="price-row-value"><input type="number" class="price-input-inline" value="${item.price}" step="0.01" data-species="${item.name}" onchange="updatePriceInline(this)" /><button class="price-update-btn" onclick="updatePriceInline(this.previousElementSibling)">Update</button></div></div>`;
+    });
+  });
+  container.innerHTML = html;
+}
+
+function updatePriceInline(input) {
+  const species = input.dataset.species;
+  const newPrice = parseFloat(input.value);
+  if (isNaN(newPrice)) { alert('Please enter a valid price'); input.value = masterPrices[species].price; return; }
+  const oldPrice = masterPrices[species].price;
+  if (newPrice === oldPrice) return;
+  masterPrices[species].price = newPrice;
+  const change = newPrice - oldPrice;
+  const changePercent = oldPrice !== 0 ? (change / oldPrice) * 100 : 0;
+  const timestamp = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+  changeLog.unshift({ timestamp, species, oldPrice, newPrice, change, changePercent });
+  renderChangeLog(); markPricesChanged(); refreshCurrentView(); renderPropertyNav(); updateNavActive();
+}
+
+function renderPropertyNav() {
+  const nav = document.getElementById('property-nav');
+  const allBtn = nav.querySelector('.all-properties-btn').parentElement;
+  nav.innerHTML = ''; nav.appendChild(allBtn);
+  properties.forEach((prop, index) => {
+    const li = document.createElement('li'); li.className = 'property-nav-item';
+    const value = calculatePropertyTotal(prop, index);
+    const overrideCount = propertyPriceOverrides[index] ? Object.keys(propertyPriceOverrides[index]).length : 0;
+    li.innerHTML = `<button class="property-nav-btn" onclick="showProperty(${index})"><span>${prop.name}${overrideCount > 0 ? `<span class="override-badge">\u2605 ${overrideCount}</span>` : ''}</span><span class="property-value">$${formatNumber(value)}</span></button>`;
+    nav.appendChild(li);
+  });
+}
+
+function calculateSpeciesValue(species, propertyIndex) {
+  const priceData = masterPrices[species.name]; if (!priceData) return 0;
+  let price = priceData.price;
+  if (propertyIndex !== undefined && propertyPriceOverrides[propertyIndex] && propertyPriceOverrides[propertyIndex][species.name] !== undefined) price = propertyPriceOverrides[propertyIndex][species.name];
+  if (species.volMBF !== undefined) return species.volMBF * price;
+  if (species.volCord !== undefined) return species.volCord * price;
+  return 0;
+}
+
+function getEffectivePrice(speciesName, propertyIndex) {
+  if (propertyIndex !== undefined && propertyPriceOverrides[propertyIndex] && propertyPriceOverrides[propertyIndex][speciesName] !== undefined) return propertyPriceOverrides[propertyIndex][speciesName];
+  return masterPrices[speciesName] ? masterPrices[speciesName].price : 0;
+}
+
+function hasOverride(speciesName, propertyIndex) {
+  return propertyIndex !== undefined && propertyPriceOverrides[propertyIndex] && propertyPriceOverrides[propertyIndex][speciesName] !== undefined;
+}
+
+function calculatePropertyTotal(property, propertyIndex) { return property.species.reduce((total, s) => total + calculateSpeciesValue(s, propertyIndex), 0); }
+function formatNumber(num) { return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function formatCurrency(num) { return '$' + formatNumber(num); }
+
+function calculatePortfolioStats() {
+  let totalValue = 0;
+  properties.forEach((prop, index) => { totalValue += calculatePropertyTotal(prop, index); });
+  const baselineTotal = getPortfolioBaseline();
+  const change = totalValue - baselineTotal;
+  const changePercent = baselineTotal !== 0 ? (change / baselineTotal) * 100 : 0;
+  return { totalValue, baselineTotal, change, changePercent };
+}
+
+let portfolioSortCol = 'name', portfolioSortDir = 'asc';
+function showAllProperties() { currentView = 'all'; updateNavActive(); renderAllPropertiesView(); }
+function sortPortfolio(col) {
+  if (portfolioSortCol === col) portfolioSortDir = portfolioSortDir === 'asc' ? 'desc' : 'asc';
+  else { portfolioSortCol = col; portfolioSortDir = col === 'name' ? 'asc' : 'desc'; }
+  renderAllPropertiesView();
+}
+
+function renderAllPropertiesView() {
+  const stats = calculatePortfolioStats();
+  let rows = properties.map((prop, index) => {
+    const total = calculatePropertyTotal(prop, index);
+    const baseline = getBaseline(index);
+    const change = total - baseline;
+    const changePercent = baseline !== 0 ? (change / baseline) * 100 : 0;
+    const overrides = propertyPriceOverrides[index] ? Object.keys(propertyPriceOverrides[index]).length : 0;
+    return { prop, index, total, change, changePercent, overrides };
+  });
+  rows.sort((a, b) => {
+    let av, bv;
+    switch(portfolioSortCol) {
+      case 'name': av = a.prop.name; bv = b.prop.name; break;
+      case 'year': av = a.prop.inventoryYear; bv = b.prop.inventoryYear; break;
+      case 'value': av = a.total; bv = b.total; break;
+      case 'change': av = a.changePercent; bv = b.changePercent; break;
+      default: av = a.prop.name; bv = b.prop.name;
+    }
+    if (typeof av === 'string') return portfolioSortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+    return portfolioSortDir === 'asc' ? av - bv : bv - av;
+  });
+  const thClass = (col) => col === portfolioSortCol ? `sorted-${portfolioSortDir}` : '';
+  const changeColumn = pricesHaveChanged;
+  const html = `
+    <div class="portfolio-header">
+      <h1 class="portfolio-title">Portfolio Overview</h1>
+      <div class="portfolio-meta">${properties.length} Properties &middot; Q1 2026</div>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="summary-label">Total Portfolio Value</div>
+        <div class="summary-value">${formatCurrency(stats.totalValue)}</div>
+        ${pricesHaveChanged ? `<div class="summary-change ${stats.change >= 0 ? 'positive' : 'negative'}">${stats.change >= 0 ? '&#9650;' : '&#9660;'} ${formatCurrency(Math.abs(stats.change))} (${Math.abs(stats.changePercent).toFixed(2)}%) from original</div>` : `<div class="summary-change">at current prices</div>`}
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Properties</div>
+        <div class="summary-value">${properties.length}</div>
+        <div class="summary-change">in portfolio</div>
+      </div>
+    </div>
+    <div class="property-detail">
+      <h3 style="font-size:1.1rem;font-weight:600;color:var(--forest-dark);margin-bottom:0.5rem;">All Properties &mdash; Click column headers to sort &middot; Click row to view detail</h3>
+      <table class="portfolio-table">
+        <thead><tr>
+          <th class="${thClass('name')}" onclick="sortPortfolio('name')">Property</th>
+          <th class="${thClass('year')}" onclick="sortPortfolio('year')">Inv. Year</th>
+          <th class="${thClass('value')}" onclick="sortPortfolio('value')">Current Value</th>
+          ${changeColumn ? `<th class="${thClass('change')}" onclick="sortPortfolio('change')">Change</th>` : ''}
+        </tr></thead>
+        <tbody>
+          ${rows.map(({ prop, index, total, change, changePercent, overrides }) => `
+            <tr onclick="showProperty(${index})">
+              <td>${prop.name}${overrides > 0 ? `<span class="override-badge">\u2605 ${overrides}</span>` : ''}</td>
+              <td>${prop.inventoryYear}</td>
+              <td>${formatCurrency(total)}</td>
+              ${changeColumn ? `<td class="${change >= 0 ? 'change-positive' : 'change-negative'}">${change >= 0 ? '&#9650;' : '&#9660;'} ${Math.abs(changePercent).toFixed(1)}%</td>` : ''}
+            </tr>`).join('')}
+        </tbody>
+        <tfoot><tr class="total-row">
+          <td>Portfolio Total</td><td>&mdash;</td><td>${formatCurrency(stats.totalValue)}</td>
+          ${changeColumn ? `<td class="${stats.change >= 0 ? 'change-positive' : 'change-negative'}">${stats.change >= 0 ? '&#9650;' : '&#9660;'} ${Math.abs(stats.changePercent).toFixed(1)}%</td>` : ''}
+        </tr></tfoot>
+      </table>
+      <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;">
+        <button class="export-btn" onclick="exportAllZip(this)">&#8595; Download All as ZIP</button>
+      </div>
+    </div>`;
+  document.getElementById('right-panel').innerHTML = html;
+}
+
+function showProperty(index) {
+  currentView = index; updateNavActive();
+  const prop = properties[index];
+  const total = calculatePropertyTotal(prop, index);
+  const baseline = getBaseline(index);
+  const change = total - baseline;
+  const changePercent = baseline !== 0 ? (change / baseline) * 100 : 0;
+  const softwood = [], hardwood = [], pulpwood = [];
+  prop.species.forEach(species => {
+    const priceData = masterPrices[species.name]; if (!priceData) return;
+    const effectivePrice = getEffectivePrice(species.name, index);
+    const isOverridden = hasOverride(species.name, index);
+    const value = calculateSpeciesValue(species, index);
+    const item = { ...species, unit: priceData.unit, price: effectivePrice, masterPrice: priceData.price, isOverridden, value };
+    if (species.name.includes('Pulp')) pulpwood.push(item);
+    else if (priceData.unit === 'MBF' && (species.name.includes('Pine') || species.name.includes('Spruce') || species.name.includes('Fir') || species.name.includes('Hemlock') || species.name.includes('Softwood'))) softwood.push(item);
+    else hardwood.push(item);
+  });
+  const renderSpeciesTable = (category, species) => {
+    if (!species.length) return '';
+    const categoryTotal = species.reduce((sum, s) => sum + s.value, 0);
+    return `<tr class="category-header"><td colspan="5">${category} (${formatCurrency(categoryTotal)})</td></tr>` +
+      species.map(s => {
+        const vol = s.volMBF !== undefined ? s.volMBF : s.volCord;
+        return `<tr class="${s.isOverridden ? 'override-row' : ''}"><td>${s.name}${s.isOverridden ? `<span class="override-badge" title="master: $${s.masterPrice.toFixed(2)}">\u2605 override</span>` : ''}</td><td class="number">${formatNumber(vol)}</td><td class="number">${s.unit}</td><td class="number ${s.isOverridden ? 'override-price' : ''}">${formatCurrency(s.price)}</td><td class="number">${formatCurrency(s.value)}</td></tr>`;
+      }).join('');
+  };
+  const overrideCount = propertyPriceOverrides[index] ? Object.keys(propertyPriceOverrides[index]).length : 0;
+  const html = `
+    <div class="portfolio-header">
+      <h1 class="portfolio-title">${prop.name}</h1>
+      <div class="portfolio-meta">Inventory ${prop.inventoryYear}${overrideCount > 0 ? ` &middot; <span style="color:var(--warning);">\u2605 ${overrideCount} price override${overrideCount > 1 ? 's' : ''} active</span>` : ''}</div>
+    </div>
+    <div class="property-detail">
+      <div class="property-header">
+        <div class="property-title-group"><h2>Valuation Summary</h2></div>
+        <div class="property-stats">
+          <div class="total-value">${formatCurrency(total)}</div>
+          ${pricesHaveChanged ? `<div class="summary-change ${change >= 0 ? 'positive' : 'negative'}" style="font-size:0.9rem;margin-top:0.25rem;">${change >= 0 ? '&#9650;' : '&#9660;'} ${formatCurrency(Math.abs(change))} (${Math.abs(changePercent).toFixed(2)}%) from original</div>` : ''}
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h3 style="font-size:1.1rem;font-weight:600;color:var(--forest-dark);">Species Breakdown</h3>
+        <button class="edit-volume-btn" onclick="openVolumeEditor(${index})">&#9998; Edit Volumes &amp; Prices</button>
+      </div>
+      <table class="species-table">
+        <thead><tr><th>Species / Product</th><th class="number">Volume</th><th class="number">Unit</th><th class="number">Price</th><th class="number">Value</th></tr></thead>
+        <tbody>${renderSpeciesTable('Softwood', softwood)}${renderSpeciesTable('Hardwood', hardwood)}${renderSpeciesTable('Pulpwood', pulpwood)}</tbody>
+      </table>
+      ${overrideCount > 0 ? `<div style="margin-top:1rem;padding:0.75rem 1rem;background:rgba(212,165,116,0.08);border:1px solid rgba(212,165,116,0.3);border-radius:6px;font-size:0.85rem;color:var(--text-secondary);">\u2605 This property has <strong>${overrideCount} active price override${overrideCount > 1 ? 's' : ''}</strong> that differ from master prices. <button onclick="clearPropertyOverrides(${index})" style="background:none;border:none;color:var(--negative);cursor:pointer;font-size:0.85rem;text-decoration:underline;padding:0;margin-left:0.5rem;">Clear all overrides</button></div>` : ''}
+      <button class="export-btn" onclick="exportPropertyCSV(${index})">Export to CSV</button>
+    </div>`;
+  document.getElementById('right-panel').innerHTML = html;
+}
+
+function updateNavActive() {
+  document.querySelectorAll('.property-nav-btn').forEach(btn => btn.classList.remove('active'));
+  if (currentView === 'all') document.querySelector('.all-properties-btn').classList.add('active');
+  else document.querySelectorAll('.property-nav-btn')[currentView + 1].classList.add('active');
+}
+
+function renderChangeLog() {
+  const logEl = document.getElementById('change-log');
+  if (!changeLog.length) { logEl.innerHTML = '<div style="color:var(--earth-tan);font-size:0.8rem;text-align:center;padding:1rem;">No changes yet</div>'; return; }
+  logEl.innerHTML = changeLog.slice(0, 10).map(entry => {
+    if (entry.isReset) return `<div class="change-entry"><div class="change-timestamp">${entry.timestamp}</div><div style="margin-top:0.25rem;color:var(--earth-tan);">Master prices reset to defaults</div></div>`;
+    if (entry.type === 'volume') {
+      const ch = entry.newValue - entry.oldValue, cp = (ch / entry.oldValue) * 100;
+      return `<div class="change-entry"><div class="change-timestamp">${entry.timestamp}</div><div style="margin-top:0.25rem;"><strong>${entry.property}</strong> - ${entry.species}</div><div style="font-size:0.7rem;margin-top:0.15rem;color:var(--earth-tan);">${entry.oldValue.toFixed(1)} &rarr; ${entry.newValue.toFixed(1)} ${entry.unit} <span style="color:${ch >= 0 ? 'var(--success)' : 'var(--negative)'};">(${ch >= 0 ? '+' : ''}${cp.toFixed(1)}%)</span></div></div>`;
+    }
+    return `<div class="change-entry"><div class="change-timestamp">${entry.timestamp}</div><div style="margin-top:0.25rem;"><strong>${entry.species}</strong>: $${entry.oldPrice.toFixed(2)} &rarr; $${entry.newPrice.toFixed(2)} <span style="color:${entry.change >= 0 ? 'var(--success)' : 'var(--negative)'};">(${entry.change >= 0 ? '+' : ''}${entry.changePercent.toFixed(1)}%)</span></div></div>`;
+  }).join('');
+}
+
+function buildPropertyCSV(index) {
+  const prop = properties[index], total = calculatePropertyTotal(prop, index);
+  let csv = 'Species/Product,Volume,Unit,Price ($/Unit),Override?,Value ($)\n';
+  prop.species.forEach(species => {
+    const priceData = masterPrices[species.name]; if (!priceData) return;
+    const vol = species.volMBF !== undefined ? species.volMBF : species.volCord;
+    const effectivePrice = getEffectivePrice(species.name, index);
+    const isOverridden = hasOverride(species.name, index);
+    const value = calculateSpeciesValue(species, index);
+    csv += `"${species.name}",${vol},${priceData.unit},${effectivePrice},${isOverridden ? 'YES' : ''},${value.toFixed(2)}\n`;
+  });
+  csv += `\nTotal,,,,,${total.toFixed(2)}\n`;
+  return csv;
+}
+
+function exportPropertyCSV(index) {
+  const csv = buildPropertyCSV(index), prop = properties[index];
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url;
+  a.download = `${prop.name.replace(/\s+/g, '_')}_Q1_2026_Valuation.csv`; a.click();
+}
+
+async function exportAllZip(btn) {
+  const originalText = btn.textContent; btn.textContent = 'Building ZIP...'; btn.disabled = true;
+  try {
+    const zip = new JSZip(), folder = zip.folder('Q1_2026_PTIF_Valuation');
+    properties.forEach((prop, index) => { folder.file(prop.name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_-]/g, '') + '_Q1_2026.csv', buildPropertyCSV(index)); });
+    const stats = calculatePortfolioStats();
+    let summary = 'Q1 2026 PTIF Portfolio Summary\n\n';
+    summary += `Generated,${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}\n`;
+    summary += `Total Portfolio Value,$${formatNumber(stats.totalValue)}\n\nProperty,Inventory Year,Current Value ($),Price Overrides\n`;
+    properties.forEach((prop, index) => {
+      const total = calculatePropertyTotal(prop, index);
+      const overrides = propertyPriceOverrides[index] ? Object.keys(propertyPriceOverrides[index]).length : 0;
+      summary += `"${prop.name}",${prop.inventoryYear},${total.toFixed(2)},${overrides > 0 ? overrides + ' override(s)' : ''}\n`;
+    });
+    summary += `\nPortfolio Total,,${stats.totalValue.toFixed(2)},\n\n\nMaster Price List (at time of export)\nSpecies,Unit,Price ($/Unit)\n`;
+    Object.entries(masterPrices).forEach(([species, data]) => { summary += `"${species}",${data.unit},${data.price}\n`; });
+    folder.file('00_Portfolio_Summary.csv', summary);
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'Q1_2026_PTIF_Valuation.zip'; a.click();
+    window.URL.revokeObjectURL(url);
+  } finally { btn.textContent = originalText; btn.disabled = false; }
+}
+
+function openVolumeEditor(index) {
+  const prop = properties[index];
+  const modalHTML = `<div class="modal-overlay" onclick="closeVolumeEditor(event)"><div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header"><h2 class="modal-title">Edit &mdash; ${prop.name}</h2><button class="modal-close" onclick="closeVolumeEditor()">&times;</button></div>
+    <div class="modal-tabs">
+      <button class="modal-tab active" onclick="switchModalTab('volumes', this)">Volumes</button>
+      <button class="modal-tab" onclick="switchModalTab('prices', this)">Price Overrides</button>
+    </div>
+    <div id="tab-volumes" class="tab-panel active">
+      <form class="volume-edit-form">
+        ${prop.species.map((species, speciesIndex) => {
+          const priceData = masterPrices[species.name]; if (!priceData) return '';
+          const vol = species.volMBF !== undefined ? species.volMBF : species.volCord;
+          const fieldName = species.volMBF !== undefined ? 'volMBF' : 'volCord';
+          return `<div class="volume-input-group"><div><label>${species.name}</label><input type="number" step="0.1" value="${vol}" data-property-index="${index}" data-species-index="${speciesIndex}" data-field="${fieldName}" class="volume-input" /></div><div class="volume-unit">${priceData.unit}</div></div>`;
+        }).join('')}
+      </form>
+    </div>
+    <div id="tab-prices" class="tab-panel">
+      <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:1rem;">Set property-specific prices that override the master price list. Leave blank to use the master price.</p>
+      <div>
+        ${prop.species.map(species => {
+          const priceData = masterPrices[species.name]; if (!priceData) return '';
+          const currentOverride = (propertyPriceOverrides[index] && propertyPriceOverrides[index][species.name] !== undefined) ? propertyPriceOverrides[index][species.name] : '';
+          return `<div class="price-override-group"><div><label>${species.name} <span style="opacity:0.6;">(master: $${priceData.price.toFixed(2)}/${priceData.unit})</span></label><input type="number" step="0.01" min="0" placeholder="${priceData.price.toFixed(2)}" value="${currentOverride}" data-property-index="${index}" data-species="${species.name}" class="price-override-input ${currentOverride !== '' ? 'has-override' : ''}" oninput="this.classList.toggle('has-override', this.value !== '')" /></div><div class="price-override-unit">$/${priceData.unit}</div>${currentOverride !== '' ? `<button class="price-override-clear" onclick="clearSingleOverride(${index}, '${species.name}', this)">&times;</button>` : '<div></div>'}</div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn secondary" onclick="closeVolumeEditor()">Cancel</button>
+      <button class="modal-btn primary" onclick="saveEditorChanges(${index})">Save Changes</button>
+    </div>
+  </div></div>`;
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+}
+
+function switchModalTab(tabId, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active'); btn.classList.add('active');
+}
+
+function clearSingleOverride(propIndex, speciesName, btn) {
+  if (propertyPriceOverrides[propIndex]) {
+    delete propertyPriceOverrides[propIndex][speciesName];
+    if (!Object.keys(propertyPriceOverrides[propIndex]).length) delete propertyPriceOverrides[propIndex];
+  }
+  const input = btn.closest('.price-override-group').querySelector('input');
+  if (input) { input.value = ''; input.classList.remove('has-override'); }
+  btn.remove();
+}
+
+function clearPropertyOverrides(propIndex) {
+  if (confirm(`Clear all price overrides for ${properties[propIndex].name}?`)) {
+    delete propertyPriceOverrides[propIndex]; refreshCurrentView(); renderPropertyNav(); updateNavActive();
+  }
+}
+
+function saveEditorChanges(propIndex) {
+  const volumeInputs = document.querySelectorAll('.volume-input'), changes = [];
+  volumeInputs.forEach(input => {
+    const pIdx = parseInt(input.dataset.propertyIndex), speciesIndex = parseInt(input.dataset.speciesIndex), field = input.dataset.field;
+    const newValue = parseFloat(input.value), oldValue = properties[pIdx].species[speciesIndex][field];
+    if (newValue !== oldValue && !isNaN(newValue)) {
+      properties[pIdx].species[speciesIndex][field] = newValue;
+      changes.push({ property: properties[pIdx].name, species: properties[pIdx].species[speciesIndex].name, oldValue, newValue, unit: masterPrices[properties[pIdx].species[speciesIndex].name].unit });
+    }
+  });
+  document.querySelectorAll('.price-override-input').forEach(input => {
+    const pIdx = parseInt(input.dataset.propertyIndex), speciesName = input.dataset.species, val = input.value.trim();
+    if (!propertyPriceOverrides[pIdx]) propertyPriceOverrides[pIdx] = {};
+    if (val !== '' && !isNaN(parseFloat(val))) propertyPriceOverrides[pIdx][speciesName] = parseFloat(val);
+    else { delete propertyPriceOverrides[pIdx][speciesName]; if (!Object.keys(propertyPriceOverrides[pIdx]).length) delete propertyPriceOverrides[pIdx]; }
+  });
+  markPricesChanged();
+  const timestamp = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+  changes.forEach(change => { changeLog.unshift({ timestamp, type: 'volume', property: change.property, species: change.species, oldValue: change.oldValue, newValue: change.newValue, unit: change.unit }); });
+  if (changes.length) renderChangeLog();
+  refreshCurrentView(); renderPropertyNav(); updateNavActive(); closeVolumeEditor();
+}
+
+function closeVolumeEditor(event) {
+  if (event && event.target.className !== 'modal-overlay') return;
+  const overlay = document.querySelector('.modal-overlay');
+  if (overlay) { overlay.style.opacity = '0'; setTimeout(() => overlay.remove(), 200); }
+}
+
+function resetAllPrices() {
+  if (!confirm('Reset all master prices to Q1 2026 defaults?')) return;
+  Object.keys(defaultPrices).forEach(species => { masterPrices[species].price = defaultPrices[species].price; });
+  captureBaseline(); renderPriceTable(); refreshCurrentView(); renderPropertyNav(); updateNavActive();
+  const timestamp = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+  changeLog.unshift({ timestamp, isReset: true }); renderChangeLog();
+}
+
+function refreshCurrentView() { if (currentView === 'all') renderAllPropertiesView(); else showProperty(currentView); }
+
+init();
+</script></body></html>
