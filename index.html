@@ -1,10 +1,12 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Timber Portfolio Valuation System</title>
+    <title>Q1 2026 PTIF Valuation</title>
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@300;400;600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
         :root {
             --forest-dark: #1a2e1a;
@@ -782,6 +784,227 @@
             background: var(--earth-tan);
             color: var(--forest-dark);
         }
+
+        /* Per-property price override styles */
+        .override-badge {
+            display: inline-block;
+            background: var(--accent-amber);
+            color: var(--forest-dark);
+            font-family: 'DM Mono', monospace;
+            font-size: 0.65rem;
+            font-weight: 500;
+            padding: 0.1rem 0.35rem;
+            border-radius: 3px;
+            margin-left: 0.4rem;
+            vertical-align: middle;
+            letter-spacing: 0.03em;
+        }
+
+        .override-row {
+            background: rgba(212, 165, 116, 0.06) !important;
+        }
+
+        .override-price {
+            color: var(--warning) !important;
+            font-weight: 600 !important;
+        }
+
+        .modal-section-title {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-secondary);
+            padding: 1.5rem 0 0.75rem;
+            margin-top: 0.5rem;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .price-override-group {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 0.75rem;
+            align-items: end;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .price-override-group:last-child {
+            border-bottom: none;
+        }
+
+        .price-override-group label {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 0.3rem;
+            color: var(--text-secondary);
+            font-family: 'DM Mono', monospace;
+        }
+
+        .price-override-group input {
+            width: 100%;
+            background: var(--earth-cream);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            padding: 0.55rem 0.75rem;
+            border-radius: 4px;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.9rem;
+        }
+
+        .price-override-group input:focus {
+            outline: none;
+            border-color: var(--accent-amber);
+            background: white;
+        }
+
+        .price-override-group input.has-override {
+            border-color: var(--warning);
+            background: rgba(212, 165, 116, 0.08);
+        }
+
+        .price-override-unit {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            padding: 0.55rem 0;
+            white-space: nowrap;
+        }
+
+        .price-override-clear {
+            background: none;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            padding: 0.4rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            font-family: 'DM Mono', monospace;
+            transition: all 0.2s ease;
+        }
+
+        .price-override-clear:hover {
+            background: var(--negative);
+            border-color: var(--negative);
+            color: white;
+        }
+
+        .reset-prices-btn {
+            width: 100%;
+            background: none;
+            border: 1px solid rgba(212, 196, 168, 0.3);
+            color: var(--earth-tan);
+            padding: 0.55rem 1rem;
+            border-radius: 4px;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.72rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 1rem;
+        }
+
+        .reset-prices-btn:hover {
+            background: rgba(166, 90, 74, 0.2);
+            border-color: var(--negative);
+            color: var(--negative);
+        }
+
+        /* Portfolio summary table */
+        .portfolio-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .portfolio-table th {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-secondary);
+            padding: 0.75rem 1rem;
+            text-align: right;
+            border-bottom: 2px solid var(--border-subtle);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .portfolio-table th:first-child {
+            text-align: left;
+        }
+
+        .portfolio-table th:hover {
+            color: var(--forest-dark);
+        }
+
+        .portfolio-table th.sorted-asc::after { content: ' ▲'; }
+        .portfolio-table th.sorted-desc::after { content: ' ▼'; }
+
+        .portfolio-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-subtle);
+            vertical-align: middle;
+        }
+
+        .portfolio-table td:not(:first-child) {
+            text-align: right;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .portfolio-table tr:hover td {
+            background: var(--earth-cream);
+            cursor: pointer;
+        }
+
+        .portfolio-table .total-row td {
+            border-top: 2px solid var(--forest-dark);
+            font-weight: 600;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.85rem;
+            background: rgba(26, 46, 26, 0.03);
+        }
+
+        .change-positive { color: var(--success); }
+        .change-negative { color: var(--negative); }
+
+        .modal-tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--border-subtle);
+        }
+
+        .modal-tab {
+            background: none;
+            border: none;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-secondary);
+            padding: 0.65rem 1.25rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s ease;
+        }
+
+        .modal-tab.active {
+            color: var(--forest-dark);
+            border-bottom-color: var(--accent-amber);
+            font-weight: 500;
+        }
+
+        .modal-tab:hover {
+            color: var(--forest-dark);
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
     </style>
 </head>
 <body>
@@ -789,7 +1012,7 @@
         <!-- Left Panel -->
         <div class="left-panel">
             <div class="brand">
-                <h1>Timber Portfolio</h1>
+                <h1>Q1 2026 PTIF</h1>
                 <div class="subtitle">Valuation System</div>
             </div>
             
@@ -798,6 +1021,8 @@
                 <div class="price-table-container" id="price-table-container">
                     <!-- Price table will be rendered here -->
                 </div>
+                
+                <button class="reset-prices-btn" onclick="resetAllPrices()">↺ Reset to Default Prices</button>
                 
                 <div class="section-title" style="margin-top: 2rem;">Recent Changes</div>
                 <div class="change-log" id="change-log">
@@ -828,13 +1053,13 @@
     <script>
         // Master price table (shared across all properties)
         const masterPrices = {
-            'White Pine': { unit: 'MBF', price: 125 },
+            'White Pine': { unit: 'MBF', price: 140 },
             'Spruce/Fir': { unit: 'MBF', price: 60 },
-            'Hemlock': { unit: 'MBF', price: 30 },
+            'Hemlock': { unit: 'MBF', price: 40 },
             'Red Pine': { unit: 'MBF', price: 250 },
             'Other Softwood': { unit: 'MBF', price: 45 },
             'Softwood Pal/Tie': { unit: 'MBF', price: 30 },
-            'Red Oak': { unit: 'MBF', price: 85 },
+            'Red Oak': { unit: 'MBF', price: 180 },
             'Black Oak': { unit: 'MBF', price: 145 },
             'White Oak': { unit: 'MBF', price: 275 },
             'Sugar Maple': { unit: 'MBF', price: 175 },
@@ -852,13 +1077,40 @@
             'Hardwood Pulp': { unit: 'Cord', price: 4 }
         };
         
-        // Portfolio data
+        // Default prices (for reset)
+        const defaultPrices = {
+            'White Pine': { unit: 'MBF', price: 140 },
+            'Spruce/Fir': { unit: 'MBF', price: 60 },
+            'Hemlock': { unit: 'MBF', price: 40 },
+            'Red Pine': { unit: 'MBF', price: 250 },
+            'Other Softwood': { unit: 'MBF', price: 45 },
+            'Softwood Pal/Tie': { unit: 'MBF', price: 30 },
+            'Red Oak': { unit: 'MBF', price: 180 },
+            'Black Oak': { unit: 'MBF', price: 145 },
+            'White Oak': { unit: 'MBF', price: 275 },
+            'Sugar Maple': { unit: 'MBF', price: 175 },
+            'White Ash': { unit: 'MBF', price: 150 },
+            'White Birch': { unit: 'MBF', price: 155 },
+            'Yellow/Black Birch': { unit: 'MBF', price: 100 },
+            'Black Cherry': { unit: 'MBF', price: 150 },
+            'Red Maple': { unit: 'MBF', price: 125 },
+            'Beech': { unit: 'MBF', price: 0 },
+            'Other Hardwood': { unit: 'MBF', price: 40 },
+            'Hardwood Pallet': { unit: 'MBF', price: 25 },
+            'Softwood Pulp': { unit: 'Cord', price: 0 },
+            'Spruce/Fir Pulp': { unit: 'Cord', price: 0.60 },
+            'Hemlock Pulp': { unit: 'Cord', price: 3 },
+            'Hardwood Pulp': { unit: 'Cord', price: 4 }
+        };
+
+        // Per-property price overrides: { propertyIndex: { speciesName: price } }
+        const propertyPriceOverrides = {};
+
         const properties = [
             {
                 name: 'Arms Acres',
                 acres: 100,
                 inventoryYear: 2025,
-                previousTotal: 72649,
                 species: [
                     { name: 'White Pine', volMBF: 130.0 },
                     { name: 'Hemlock', volMBF: 185.2 },
@@ -877,7 +1129,6 @@
                 name: 'Boone PTIF',
                 acres: 94.4,
                 inventoryYear: 2021,
-                previousTotal: 155202.80,
                 species: [
                     { name: 'White Pine', volMBF: 317.7 },
                     { name: 'Hemlock', volMBF: 39.3 },
@@ -899,7 +1150,6 @@
                 name: 'Chase Memorial',
                 acres: 100,
                 inventoryYear: 2019,
-                previousTotal: 65168.60,
                 species: [
                     { name: 'White Pine', volMBF: 80.3 },
                     { name: 'Hemlock', volMBF: 14.5 },
@@ -916,7 +1166,6 @@
                 name: 'David M. Smith',
                 acres: 108,
                 inventoryYear: 2021,
-                previousTotal: 113450.50,
                 species: [
                     { name: 'White Pine', volMBF: 243.5 },
                     { name: 'Hemlock', volMBF: 63.4 },
@@ -938,7 +1187,6 @@
                 name: 'Ehrich Memorial',
                 acres: 123,
                 inventoryYear: 2025,
-                previousTotal: 124318.30,
                 species: [
                     { name: 'White Pine', volMBF: 51.8 },
                     { name: 'Hemlock', volMBF: 21.7 },
@@ -957,7 +1205,6 @@
                 name: 'Harriet Carpenter Read',
                 acres: 95,
                 inventoryYear: 2016,
-                previousTotal: 93564.50,
                 species: [
                     { name: 'White Pine', volMBF: 105.3 },
                     { name: 'Spruce/Fir', volMBF: 52.8 },
@@ -980,7 +1227,6 @@
                 name: 'Howland',
                 acres: 68,
                 inventoryYear: 2014,
-                previousTotal: 51111.53,
                 species: [
                     { name: 'White Pine', volMBF: 95.8 },
                     { name: 'Spruce/Fir', volMBF: 5.9 },
@@ -999,7 +1245,6 @@
                 name: 'Roberts Welz',
                 acres: 100,
                 inventoryYear: 2019,
-                previousTotal: 89441,
                 species: [
                     { name: 'White Pine', volMBF: 96.7 },
                     { name: 'Spruce/Fir', volMBF: 449.4 },
@@ -1017,7 +1262,6 @@
                 name: 'Powers',
                 acres: 69,
                 inventoryYear: 2016,
-                previousTotal: 48395.50,
                 species: [
                     { name: 'Red Oak', volMBF: 46 },
                     { name: 'Black Oak', volMBF: 24.5 },
@@ -1033,7 +1277,6 @@
                 name: 'Prichard Memorial Forest',
                 acres: 104,
                 inventoryYear: 2016,
-                previousTotal: 169035,
                 species: [
                     { name: 'White Pine', volMBF: 323.4 },
                     { name: 'Red Oak', volMBF: 233.6 },
@@ -1047,7 +1290,6 @@
                 name: 'Perkins Memorial',
                 acres: 82,
                 inventoryYear: 2019,
-                previousTotal: 127527.90,
                 species: [
                     { name: 'White Pine', volMBF: 119.2 },
                     { name: 'Hemlock', volMBF: 61.8 },
@@ -1065,7 +1307,6 @@
                 name: 'Edminster',
                 acres: 40,
                 inventoryYear: 2022,
-                previousTotal: 85944,
                 species: [
                     { name: 'White Pine', volMBF: 383.3 },
                     { name: 'Softwood Pal/Tie', volMBF: 259.4 },
@@ -1081,7 +1322,6 @@
                 name: 'TNC-McElwain Forest',
                 acres: 40,
                 inventoryYear: 2018,
-                previousTotal: 33721,
                 species: [
                     { name: 'White Pine', volMBF: 6 },
                     { name: 'Hemlock', volMBF: 8 },
@@ -1102,7 +1342,6 @@
                 name: 'Warren Smith',
                 acres: 107,
                 inventoryYear: 2018,
-                previousTotal: 69057.45,
                 species: [
                     { name: 'Spruce/Fir', volMBF: 379 },
                     { name: 'Hemlock', volMBF: 38 },
@@ -1118,7 +1357,6 @@
                 name: 'Wells Memorial',
                 acres: 58,
                 inventoryYear: 2019,
-                previousTotal: 34343,
                 species: [
                     { name: 'White Pine', volMBF: 12.7 },
                     { name: 'Hemlock', volMBF: 12.4 },
@@ -1139,7 +1377,6 @@
                 name: 'Beals 4 Corners',
                 acres: 554,
                 inventoryYear: 2022,
-                previousTotal: 1228748.26,
                 species: [
                     { name: 'White Pine', volMBF: 2619.9 },
                     { name: 'Spruce/Fir', volMBF: 123.1 },
@@ -1161,7 +1398,6 @@
                 name: 'Beals Burrage',
                 acres: 125,
                 inventoryYear: 2023,
-                previousTotal: 112118.18,
                 species: [
                     { name: 'White Pine', volMBF: 549.9 },
                     { name: 'Spruce/Fir', volMBF: 89.2 },
@@ -1180,7 +1416,6 @@
                 name: 'Beals Packard Hill',
                 acres: 35,
                 inventoryYear: 2022,
-                previousTotal: 62019.44,
                 species: [
                     { name: 'White Pine', volMBF: 230.2 },
                     { name: 'Hemlock', volMBF: 10.6 },
@@ -1197,9 +1432,33 @@
         let changeLog = [];
         let currentView = 'all';
         
+        // Baseline snapshot — captured at load time (at original prices).
+        // Change indicators only appear AFTER the user modifies prices.
+        let baselineValues = {};   // { propertyIndex: totalValue }
+        let pricesHaveChanged = false;
+        
+        function captureBaseline() {
+            properties.forEach((prop, index) => {
+                baselineValues[index] = calculatePropertyTotal(prop, index);
+            });
+        }
+        
+        function markPricesChanged() {
+            pricesHaveChanged = true;
+        }
+        
+        function getBaseline(index) {
+            return baselineValues[index] || 0;
+        }
+        
+        function getPortfolioBaseline() {
+            return Object.values(baselineValues).reduce((s, v) => s + v, 0);
+        }
+        
         // Initialize
         function init() {
             renderPriceTable();
+            captureBaseline();
             renderPropertyNav();
             showAllProperties();
         }
@@ -1283,53 +1542,37 @@
             masterPrices[species].price = newPrice;
             
             const change = newPrice - oldPrice;
-            const changePercent = (change / oldPrice) * 100;
+            const changePercent = oldPrice !== 0 ? (change / oldPrice) * 100 : 0;
             
-            // Log the change
             const timestamp = new Date().toLocaleString('en-US', { 
-                month: 'short', 
-                day: 'numeric', 
-                hour: 'numeric', 
-                minute: '2-digit',
-                hour12: true 
+                month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true 
             });
             
-            changeLog.unshift({
-                timestamp,
-                species,
-                oldPrice,
-                newPrice,
-                change,
-                changePercent
-            });
-            
+            changeLog.unshift({ timestamp, species, oldPrice, newPrice, change, changePercent });
             renderChangeLog();
-            
-            // Refresh current view
-            if (currentView === 'all') {
-                showAllProperties();
-            } else {
-                showProperty(currentView);
-            }
-            
-            // Update property nav values
+            markPricesChanged();
+            refreshCurrentView();
             renderPropertyNav();
             updateNavActive();
         }
         
         function renderPropertyNav() {
             const nav = document.getElementById('property-nav');
-            const allPropsBtn = nav.querySelector('.all-properties-btn').parentElement;
+            // Remove all except the "All Properties" button
+            const allBtn = nav.querySelector('.all-properties-btn').parentElement;
+            nav.innerHTML = '';
+            nav.appendChild(allBtn);
             
             properties.forEach((prop, index) => {
                 const li = document.createElement('li');
                 li.className = 'property-nav-item';
                 
-                const value = calculatePropertyTotal(prop);
+                const value = calculatePropertyTotal(prop, index);
+                const overrideCount = propertyPriceOverrides[index] ? Object.keys(propertyPriceOverrides[index]).length : 0;
                 
                 li.innerHTML = `
                     <button class="property-nav-btn" onclick="showProperty(${index})">
-                        <span>${prop.name}</span>
+                        <span>${prop.name}${overrideCount > 0 ? `<span class="override-badge" title="${overrideCount} price override(s)">★ ${overrideCount}</span>` : ''}</span>
                         <span class="property-value">$${formatNumber(value)}</span>
                     </button>
                 `;
@@ -1337,21 +1580,38 @@
             });
         }
         
-        function calculateSpeciesValue(species) {
+        function calculateSpeciesValue(species, propertyIndex) {
             const priceData = masterPrices[species.name];
             if (!priceData) return 0;
             
+            // Check for property-level override
+            let price = priceData.price;
+            if (propertyIndex !== undefined && propertyPriceOverrides[propertyIndex] && propertyPriceOverrides[propertyIndex][species.name] !== undefined) {
+                price = propertyPriceOverrides[propertyIndex][species.name];
+            }
+            
             if (species.volMBF !== undefined) {
-                return species.volMBF * priceData.price;
+                return species.volMBF * price;
             } else if (species.volCord !== undefined) {
-                return species.volCord * priceData.price;
+                return species.volCord * price;
             }
             return 0;
         }
         
-        function calculatePropertyTotal(property) {
+        function getEffectivePrice(speciesName, propertyIndex) {
+            if (propertyIndex !== undefined && propertyPriceOverrides[propertyIndex] && propertyPriceOverrides[propertyIndex][speciesName] !== undefined) {
+                return propertyPriceOverrides[propertyIndex][speciesName];
+            }
+            return masterPrices[speciesName] ? masterPrices[speciesName].price : 0;
+        }
+        
+        function hasOverride(speciesName, propertyIndex) {
+            return propertyIndex !== undefined && propertyPriceOverrides[propertyIndex] && propertyPriceOverrides[propertyIndex][speciesName] !== undefined;
+        }
+        
+        function calculatePropertyTotal(property, propertyIndex) {
             return property.species.reduce((total, species) => {
-                return total + calculateSpeciesValue(species);
+                return total + calculateSpeciesValue(species, propertyIndex);
             }, 0);
         }
         
@@ -1365,100 +1625,131 @@
         
         function calculatePortfolioStats() {
             let totalValue = 0;
-            let totalPrevious = 0;
-            let totalAcres = 0;
             
-            properties.forEach(prop => {
-                totalValue += calculatePropertyTotal(prop);
-                totalPrevious += prop.previousTotal;
-                totalAcres += prop.acres;
+            properties.forEach((prop, index) => {
+                totalValue += calculatePropertyTotal(prop, index);
             });
             
-            const change = totalValue - totalPrevious;
-            const changePercent = (change / totalPrevious) * 100;
+            const baselineTotal = getPortfolioBaseline();
+            const change = totalValue - baselineTotal;
+            const changePercent = baselineTotal !== 0 ? (change / baselineTotal) * 100 : 0;
             
-            return {
-                totalValue,
-                totalPrevious,
-                totalAcres,
-                change,
-                changePercent,
-                valuePerAcre: totalValue / totalAcres
-            };
+            return { totalValue, baselineTotal, change, changePercent };
         }
+        
+        let portfolioSortCol = 'name';
+        let portfolioSortDir = 'asc';
         
         function showAllProperties() {
             currentView = 'all';
             updateNavActive();
-            
+            renderAllPropertiesView();
+        }
+        
+        function sortPortfolio(col) {
+            if (portfolioSortCol === col) {
+                portfolioSortDir = portfolioSortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+                portfolioSortCol = col;
+                portfolioSortDir = col === 'name' ? 'asc' : 'desc';
+            }
+            renderAllPropertiesView();
+        }
+        
+        function renderAllPropertiesView() {
             const stats = calculatePortfolioStats();
+            
+            // Build sortable rows
+            let rows = properties.map((prop, index) => {
+                const total = calculatePropertyTotal(prop, index);
+                const baseline = getBaseline(index);
+                const change = total - baseline;
+                const changePercent = baseline !== 0 ? (change / baseline) * 100 : 0;
+                const overrides = propertyPriceOverrides[index] ? Object.keys(propertyPriceOverrides[index]).length : 0;
+                return { prop, index, total, change, changePercent, overrides };
+            });
+            
+            rows.sort((a, b) => {
+                let av, bv;
+                switch(portfolioSortCol) {
+                    case 'name': av = a.prop.name; bv = b.prop.name; break;
+                    case 'year': av = a.prop.inventoryYear; bv = b.prop.inventoryYear; break;
+                    case 'value': av = a.total; bv = b.total; break;
+                    case 'change': av = a.changePercent; bv = b.changePercent; break;
+                    default: av = a.prop.name; bv = b.prop.name;
+                }
+                if (typeof av === 'string') return portfolioSortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+                return portfolioSortDir === 'asc' ? av - bv : bv - av;
+            });
+            
+            const thClass = (col) => col === portfolioSortCol ? `sorted-${portfolioSortDir}` : '';
+            
+            const changeColumn = pricesHaveChanged;
             
             const html = `
                 <div class="portfolio-header">
                     <h1 class="portfolio-title">Portfolio Overview</h1>
-                    <div class="portfolio-meta">${properties.length} Properties · ${formatNumber(stats.totalAcres)} Acres</div>
+                    <div class="portfolio-meta">${properties.length} Properties · Q1 2026</div>
                 </div>
                 
                 <div class="summary-grid">
                     <div class="summary-card">
                         <div class="summary-label">Total Portfolio Value</div>
                         <div class="summary-value">${formatCurrency(stats.totalValue)}</div>
+                        ${pricesHaveChanged ? `
                         <div class="summary-change ${stats.change >= 0 ? 'positive' : 'negative'}">
-                            ${stats.change >= 0 ? '▲' : '▼'} ${formatCurrency(Math.abs(stats.change))} (${Math.abs(stats.changePercent).toFixed(2)}%)
-                        </div>
+                            ${stats.change >= 0 ? '▲' : '▼'} ${formatCurrency(Math.abs(stats.change))} (${Math.abs(stats.changePercent).toFixed(2)}%) from original
+                        </div>` : `<div class="summary-change">at current prices</div>`}
                     </div>
                     
                     <div class="summary-card">
-                        <div class="summary-label">Total Acres</div>
-                        <div class="summary-value">${formatNumber(stats.totalAcres)}</div>
-                        <div class="summary-change">Across ${properties.length} properties</div>
-                    </div>
-                    
-                    <div class="summary-card">
-                        <div class="summary-label">Value Per Acre</div>
-                        <div class="summary-value">${formatCurrency(stats.valuePerAcre)}</div>
-                        <div class="summary-change">Portfolio average</div>
+                        <div class="summary-label">Properties</div>
+                        <div class="summary-value">${properties.length}</div>
+                        <div class="summary-change">in portfolio</div>
                     </div>
                 </div>
                 
-                ${properties.map((prop, index) => {
-                    const total = calculatePropertyTotal(prop);
-                    const change = total - prop.previousTotal;
-                    const changePercent = (change / prop.previousTotal) * 100;
-                    const valuePerAcre = total / prop.acres;
-                    
-                    return `
-                        <div class="property-detail">
-                            <div class="property-header">
-                                <div class="property-title-group">
-                                    <h2>${prop.name}</h2>
-                                    <div class="property-meta">${prop.acres} acres · Inventory ${prop.inventoryYear}</div>
-                                </div>
-                                <div class="property-stats">
-                                    <div class="total-value">${formatCurrency(total)}</div>
-                                    <div class="value-per-acre">${formatCurrency(valuePerAcre)}/acre</div>
-                                </div>
-                            </div>
-                            
-                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
-                                <div>
-                                    <div class="summary-label">Current Value</div>
-                                    <div style="font-size: 1.25rem; font-weight: 600; color: var(--forest-dark);">${formatCurrency(total)}</div>
-                                </div>
-                                <div>
-                                    <div class="summary-label">Previous Quarter</div>
-                                    <div style="font-size: 1.25rem; font-weight: 600; color: var(--text-secondary);">${formatCurrency(prop.previousTotal)}</div>
-                                </div>
-                                <div>
-                                    <div class="summary-label">Change</div>
-                                    <div class="summary-change ${change >= 0 ? 'positive' : 'negative'}" style="font-size: 1.25rem; font-weight: 600;">
-                                        ${change >= 0 ? '▲' : '▼'} ${formatCurrency(Math.abs(change))} (${Math.abs(changePercent).toFixed(2)}%)
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }).join('')}
+                <div class="property-detail">
+                    <h3 style="font-size: 1.1rem; font-weight: 600; color: var(--forest-dark); margin-bottom: 0.5rem;">All Properties — Click column headers to sort · Click row to view detail</h3>
+                    <table class="portfolio-table">
+                        <thead>
+                            <tr>
+                                <th class="${thClass('name')}" onclick="sortPortfolio('name')">Property</th>
+                                <th class="${thClass('year')}" onclick="sortPortfolio('year')">Inv. Year</th>
+                                <th class="${thClass('value')}" onclick="sortPortfolio('value')">Current Value</th>
+                                ${changeColumn ? `<th class="${thClass('change')}" onclick="sortPortfolio('change')">Change</th>` : ''}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rows.map(({ prop, index, total, change, changePercent, overrides }) => `
+                                <tr onclick="showProperty(${index})" title="Click to view ${prop.name} detail">
+                                    <td>
+                                        ${prop.name}
+                                        ${overrides > 0 ? `<span class="override-badge" title="${overrides} price override(s) active">★ ${overrides}</span>` : ''}
+                                    </td>
+                                    <td>${prop.inventoryYear}</td>
+                                    <td>${formatCurrency(total)}</td>
+                                    ${changeColumn ? `<td class="${change >= 0 ? 'change-positive' : 'change-negative'}">
+                                        ${change >= 0 ? '▲' : '▼'} ${Math.abs(changePercent).toFixed(1)}%
+                                    </td>` : ''}
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                        <tfoot>
+                            <tr class="total-row">
+                                <td>Portfolio Total</td>
+                                <td>—</td>
+                                <td>${formatCurrency(stats.totalValue)}</td>
+                                ${changeColumn ? `<td class="${stats.change >= 0 ? 'change-positive' : 'change-negative'}">
+                                    ${stats.change >= 0 ? '▲' : '▼'} ${Math.abs(stats.changePercent).toFixed(1)}%
+                                </td>` : ''}
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end;">
+                        <button class="export-btn export-all-btn" onclick="exportAllZip(this)">⬇ Download All as ZIP</button>
+                    </div>
+                </div>
             `;
             
             document.getElementById('right-panel').innerHTML = html;
@@ -1469,10 +1760,10 @@
             updateNavActive();
             
             const prop = properties[index];
-            const total = calculatePropertyTotal(prop);
-            const change = total - prop.previousTotal;
-            const changePercent = (change / prop.previousTotal) * 100;
-            const valuePerAcre = total / prop.acres;
+            const total = calculatePropertyTotal(prop, index);
+            const baseline = getBaseline(index);
+            const change = total - baseline;
+            const changePercent = baseline !== 0 ? (change / baseline) * 100 : 0;
             
             // Group species by category
             const softwood = [];
@@ -1483,11 +1774,15 @@
                 const priceData = masterPrices[species.name];
                 if (!priceData) return;
                 
-                const value = calculateSpeciesValue(species);
+                const effectivePrice = getEffectivePrice(species.name, index);
+                const isOverridden = hasOverride(species.name, index);
+                const value = calculateSpeciesValue(species, index);
                 const item = {
                     ...species,
                     unit: priceData.unit,
-                    price: priceData.price,
+                    price: effectivePrice,
+                    masterPrice: priceData.price,
+                    isOverridden,
                     value: value
                 };
                 
@@ -1518,11 +1813,11 @@
                     ${species.map(s => {
                         const vol = s.volMBF !== undefined ? s.volMBF : s.volCord;
                         return `
-                            <tr>
-                                <td>${s.name}</td>
+                            <tr class="${s.isOverridden ? 'override-row' : ''}">
+                                <td>${s.name}${s.isOverridden ? `<span class="override-badge" title="Property-specific price override (master: $${s.masterPrice.toFixed(2)})">★ override</span>` : ''}</td>
                                 <td class="number">${formatNumber(vol)}</td>
                                 <td class="number">${s.unit}</td>
-                                <td class="number">${formatCurrency(s.price)}</td>
+                                <td class="number ${s.isOverridden ? 'override-price' : ''}">${formatCurrency(s.price)}</td>
                                 <td class="number">${formatCurrency(s.value)}</td>
                             </tr>
                         `;
@@ -1530,10 +1825,12 @@
                 `;
             };
             
+            const overrideCount = propertyPriceOverrides[index] ? Object.keys(propertyPriceOverrides[index]).length : 0;
+            
             const html = `
                 <div class="portfolio-header">
                     <h1 class="portfolio-title">${prop.name}</h1>
-                    <div class="portfolio-meta">${prop.acres} acres · Inventory ${prop.inventoryYear}</div>
+                    <div class="portfolio-meta">Inventory ${prop.inventoryYear}${overrideCount > 0 ? ` · <span style="color: var(--warning);">★ ${overrideCount} price override${overrideCount > 1 ? 's' : ''} active</span>` : ''}</div>
                 </div>
                 
                 <div class="property-detail">
@@ -1543,30 +1840,15 @@
                         </div>
                         <div class="property-stats">
                             <div class="total-value">${formatCurrency(total)}</div>
-                            <div class="value-per-acre">${formatCurrency(valuePerAcre)}/acre</div>
-                        </div>
-                    </div>
-                    
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
-                        <div>
-                            <div class="summary-label">Current Value</div>
-                            <div style="font-size: 1.5rem; font-weight: 600; color: var(--forest-dark);">${formatCurrency(total)}</div>
-                        </div>
-                        <div>
-                            <div class="summary-label">Previous Quarter</div>
-                            <div style="font-size: 1.5rem; font-weight: 600; color: var(--text-secondary);">${formatCurrency(prop.previousTotal)}</div>
-                        </div>
-                        <div>
-                            <div class="summary-label">Quarterly Change</div>
-                            <div class="summary-change ${change >= 0 ? 'positive' : 'negative'}" style="font-size: 1.5rem; font-weight: 600;">
-                                ${change >= 0 ? '▲' : '▼'} ${formatCurrency(Math.abs(change))} (${Math.abs(changePercent).toFixed(2)}%)
-                            </div>
+                            ${pricesHaveChanged ? `<div class="summary-change ${change >= 0 ? 'positive' : 'negative'}" style="font-size:0.9rem; margin-top:0.25rem;">
+                                ${change >= 0 ? '▲' : '▼'} ${formatCurrency(Math.abs(change))} (${Math.abs(changePercent).toFixed(2)}%) from original
+                            </div>` : ''}
                         </div>
                     </div>
                     
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
                         <h3 style="font-size: 1.1rem; font-weight: 600; color: var(--forest-dark);">Species Breakdown</h3>
-                        <button class="edit-volume-btn" onclick="openVolumeEditor(${index})">Edit Volumes</button>
+                        <button class="edit-volume-btn" onclick="openVolumeEditor(${index})">✏ Edit Volumes & Prices</button>
                     </div>
                     
                     <table class="species-table">
@@ -1585,6 +1867,12 @@
                             ${renderSpeciesTable('Pulpwood', pulpwood)}
                         </tbody>
                     </table>
+                    
+                    ${overrideCount > 0 ? `
+                    <div style="margin-top: 1rem; padding: 0.75rem 1rem; background: rgba(212, 165, 116, 0.08); border: 1px solid rgba(212, 165, 116, 0.3); border-radius: 6px; font-size: 0.85rem; color: var(--text-secondary);">
+                        ★ This property has <strong>${overrideCount} active price override${overrideCount > 1 ? 's' : ''}</strong> that differ from master prices. 
+                        <button onclick="clearPropertyOverrides(${index})" style="background: none; border: none; color: var(--negative); cursor: pointer; font-size: 0.85rem; text-decoration: underline; padding: 0; margin-left: 0.5rem;">Clear all overrides</button>
+                    </div>` : ''}
                     
                     <button class="export-btn" onclick="exportPropertyCSV(${index})">Export to CSV</button>
                 </div>
@@ -1605,56 +1893,6 @@
             }
         }
         
-        function updatePrice() {
-            const species = document.getElementById('species-select').value;
-            const newPrice = parseFloat(document.getElementById('price-input').value);
-            
-            if (!species || isNaN(newPrice)) {
-                alert('Please select a species and enter a valid price');
-                return;
-            }
-            
-            const oldPrice = masterPrices[species].price;
-            masterPrices[species].price = newPrice;
-            
-            const change = newPrice - oldPrice;
-            const changePercent = (change / oldPrice) * 100;
-            
-            // Log the change
-            const timestamp = new Date().toLocaleString('en-US', { 
-                month: 'short', 
-                day: 'numeric', 
-                hour: 'numeric', 
-                minute: '2-digit',
-                hour12: true 
-            });
-            
-            changeLog.unshift({
-                timestamp,
-                species,
-                oldPrice,
-                newPrice,
-                change,
-                changePercent
-            });
-            
-            renderChangeLog();
-            
-            // Refresh current view
-            if (currentView === 'all') {
-                showAllProperties();
-            } else {
-                showProperty(currentView);
-            }
-            
-            // Update property nav values
-            renderPropertyNav();
-            updateNavActive();
-            
-            // Clear inputs
-            document.getElementById('price-input').value = '';
-        }
-        
         function renderChangeLog() {
             const logEl = document.getElementById('change-log');
             
@@ -1664,7 +1902,14 @@
             }
             
             logEl.innerHTML = changeLog.slice(0, 10).map(entry => {
-                if (entry.type === 'volume') {
+                if (entry.isReset) {
+                    return `
+                        <div class="change-entry">
+                            <div class="change-timestamp">${entry.timestamp}</div>
+                            <div style="margin-top: 0.25rem; color: var(--earth-tan);">Master prices reset to defaults</div>
+                        </div>
+                    `;
+                } else if (entry.type === 'volume') {
                     const change = entry.newValue - entry.oldValue;
                     const changePercent = (change / entry.oldValue) * 100;
                     return `
@@ -1699,30 +1944,104 @@
         
         function exportPropertyCSV(index) {
             const prop = properties[index];
-            const total = calculatePropertyTotal(prop);
+            const total = calculatePropertyTotal(prop, index);
             
-            let csv = 'Species/Product,Volume,Unit,Price ($/Unit),Value ($)\n';
+            let csv = 'Species/Product,Volume,Unit,Price ($/Unit),Override?,Value ($)\n';
             
             prop.species.forEach(species => {
                 const priceData = masterPrices[species.name];
                 if (!priceData) return;
                 
                 const vol = species.volMBF !== undefined ? species.volMBF : species.volCord;
-                const value = calculateSpeciesValue(species);
+                const effectivePrice = getEffectivePrice(species.name, index);
+                const isOverridden = hasOverride(species.name, index);
+                const value = calculateSpeciesValue(species, index);
                 
-                csv += `"${species.name}",${vol},${priceData.unit},${priceData.price},${value.toFixed(2)}\n`;
+                csv += `"${species.name}",${vol},${priceData.unit},${effectivePrice},${isOverridden ? 'YES' : ''},${value.toFixed(2)}\n`;
             });
             
-            csv += `\nTotal,,,,$${total.toFixed(2)}\n`;
-            csv += `Acres,${prop.acres},,,\n`;
-            csv += `Value per Acre,,,,$${(total / prop.acres).toFixed(2)}\n`;
+            csv += `\nTotal,,,,,${total.toFixed(2)}\n`;
             
             const blob = new Blob([csv], { type: 'text/csv' });
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `${prop.name.replace(/\s+/g, '_')}_Valuation.csv`;
+            a.download = `${prop.name.replace(/\s+/g, '_')}_Q1_2026_Valuation.csv`;
             a.click();
+        }
+        
+        function buildPropertyCSV(index) {
+            const prop = properties[index];
+            const total = calculatePropertyTotal(prop, index);
+            
+            let csv = 'Species/Product,Volume,Unit,Price ($/Unit),Override?,Value ($)\n';
+            
+            prop.species.forEach(species => {
+                const priceData = masterPrices[species.name];
+                if (!priceData) return;
+                const vol = species.volMBF !== undefined ? species.volMBF : species.volCord;
+                const effectivePrice = getEffectivePrice(species.name, index);
+                const isOverridden = hasOverride(species.name, index);
+                const value = calculateSpeciesValue(species, index);
+                csv += `"${species.name}",${vol},${priceData.unit},${effectivePrice},${isOverridden ? 'YES' : ''},${value.toFixed(2)}\n`;
+            });
+            
+            csv += `\nTotal,,,,,${total.toFixed(2)}\n`;
+            return csv;
+        }
+        
+        async function exportAllZip(btn) {
+            btn = btn || event.currentTarget;
+            const originalText = btn.textContent;
+            btn.textContent = '⏳ Building ZIP...';
+            btn.disabled = true;
+            
+            try {
+                const zip = new JSZip();
+                const folder = zip.folder('Q1_2026_PTIF_Valuation');
+                
+                // One CSV per property
+                properties.forEach((prop, index) => {
+                    const csv = buildPropertyCSV(index);
+                    const filename = prop.name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_-]/g, '') + '_Q1_2026.csv';
+                    folder.file(filename, csv);
+                });
+                
+                // Portfolio summary CSV
+                const stats = calculatePortfolioStats();
+                let summary = 'Q1 2026 PTIF Portfolio Summary\n\n';
+                summary += `Generated,${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}\n`;
+                summary += `Total Portfolio Value,$${formatNumber(stats.totalValue)}\n\n`;
+                summary += 'Property,Inventory Year,Current Value ($),Price Overrides\n';
+                
+                properties.forEach((prop, index) => {
+                    const total = calculatePropertyTotal(prop, index);
+                    const overrides = propertyPriceOverrides[index] ? Object.keys(propertyPriceOverrides[index]).length : 0;
+                    summary += `"${prop.name}",${prop.inventoryYear},${total.toFixed(2)},${overrides > 0 ? overrides + ' override(s)' : ''}\n`;
+                });
+                
+                summary += `\nPortfolio Total,,${stats.totalValue.toFixed(2)},\n`;
+                
+                // Master price list used
+                summary += '\n\nMaster Price List (at time of export)\n';
+                summary += 'Species,Unit,Price ($/Unit)\n';
+                Object.entries(masterPrices).forEach(([species, data]) => {
+                    summary += `"${species}",${data.unit},${data.price}\n`;
+                });
+                
+                folder.file('00_Portfolio_Summary.csv', summary);
+                
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Q1_2026_PTIF_Valuation.zip';
+                a.click();
+                window.URL.revokeObjectURL(url);
+            } finally {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
         }
         
         function openVolumeEditor(index) {
@@ -1732,47 +2051,191 @@
                 <div class="modal-overlay" onclick="closeVolumeEditor(event)">
                     <div class="modal" onclick="event.stopPropagation()">
                         <div class="modal-header">
-                            <h2 class="modal-title">Edit Volumes - ${prop.name}</h2>
+                            <h2 class="modal-title">Edit — ${prop.name}</h2>
                             <button class="modal-close" onclick="closeVolumeEditor()">&times;</button>
                         </div>
                         
-                        <form class="volume-edit-form" id="volume-form">
-                            ${prop.species.map((species, speciesIndex) => {
-                                const priceData = masterPrices[species.name];
-                                if (!priceData) return '';
-                                
-                                const vol = species.volMBF !== undefined ? species.volMBF : species.volCord;
-                                const fieldName = species.volMBF !== undefined ? 'volMBF' : 'volCord';
-                                
-                                return `
-                                    <div class="volume-input-group">
-                                        <div>
-                                            <label>${species.name}</label>
-                                            <input 
-                                                type="number" 
-                                                step="0.1" 
-                                                value="${vol}" 
-                                                data-property-index="${index}"
-                                                data-species-index="${speciesIndex}"
-                                                data-field="${fieldName}"
-                                                class="volume-input"
-                                            />
+                        <div class="modal-tabs">
+                            <button class="modal-tab active" onclick="switchModalTab('volumes', this)">Volumes</button>
+                            <button class="modal-tab" onclick="switchModalTab('prices', this)">Price Overrides</button>
+                        </div>
+                        
+                        <!-- Volumes Tab -->
+                        <div id="tab-volumes" class="tab-panel active">
+                            <form class="volume-edit-form" id="volume-form">
+                                ${prop.species.map((species, speciesIndex) => {
+                                    const priceData = masterPrices[species.name];
+                                    if (!priceData) return '';
+                                    
+                                    const vol = species.volMBF !== undefined ? species.volMBF : species.volCord;
+                                    const fieldName = species.volMBF !== undefined ? 'volMBF' : 'volCord';
+                                    
+                                    return `
+                                        <div class="volume-input-group">
+                                            <div>
+                                                <label>${species.name}</label>
+                                                <input 
+                                                    type="number" 
+                                                    step="0.1" 
+                                                    value="${vol}" 
+                                                    data-property-index="${index}"
+                                                    data-species-index="${speciesIndex}"
+                                                    data-field="${fieldName}"
+                                                    class="volume-input"
+                                                />
+                                            </div>
+                                            <div class="volume-unit">${priceData.unit}</div>
                                         </div>
-                                        <div class="volume-unit">${priceData.unit}</div>
-                                    </div>
-                                `;
-                            }).join('')}
-                        </form>
+                                    `;
+                                }).join('')}
+                            </form>
+                        </div>
+                        
+                        <!-- Price Overrides Tab -->
+                        <div id="tab-prices" class="tab-panel">
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                                Set property-specific prices that override the master price list. Leave blank to use the master price. Overridden prices are highlighted in the valuation table.
+                            </p>
+                            <div id="price-overrides-form">
+                                ${prop.species.map((species) => {
+                                    const priceData = masterPrices[species.name];
+                                    if (!priceData) return '';
+                                    
+                                    const currentOverride = (propertyPriceOverrides[index] && propertyPriceOverrides[index][species.name] !== undefined)
+                                        ? propertyPriceOverrides[index][species.name] : '';
+                                    
+                                    return `
+                                        <div class="price-override-group">
+                                            <div>
+                                                <label>${species.name} <span style="opacity:0.6;">(master: $${priceData.price.toFixed(2)}/${priceData.unit})</span></label>
+                                                <input 
+                                                    type="number" 
+                                                    step="0.01" 
+                                                    min="0"
+                                                    placeholder="${priceData.price.toFixed(2)}"
+                                                    value="${currentOverride}"
+                                                    data-property-index="${index}"
+                                                    data-species="${species.name}"
+                                                    class="price-override-input ${currentOverride !== '' ? 'has-override' : ''}"
+                                                    oninput="this.classList.toggle('has-override', this.value !== '')"
+                                                />
+                                            </div>
+                                            <div class="price-override-unit">$/${priceData.unit}</div>
+                                            ${currentOverride !== '' ? `<button class="price-override-clear" onclick="clearSingleOverride(${index}, '${species.name}', this)" title="Clear override">✕</button>` : `<div></div>`}
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
                         
                         <div class="modal-actions">
                             <button class="modal-btn secondary" onclick="closeVolumeEditor()">Cancel</button>
-                            <button class="modal-btn primary" onclick="saveVolumes()">Save Changes</button>
+                            <button class="modal-btn primary" onclick="saveEditorChanges(${index})">Save Changes</button>
                         </div>
                     </div>
                 </div>
             `;
             
             document.body.insertAdjacentHTML('beforeend', modalHTML);
+        }
+        
+        function switchModalTab(tabId, btn) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+            btn.classList.add('active');
+        }
+        
+        function clearSingleOverride(propIndex, speciesName, btn) {
+            if (propertyPriceOverrides[propIndex]) {
+                delete propertyPriceOverrides[propIndex][speciesName];
+                if (Object.keys(propertyPriceOverrides[propIndex]).length === 0) {
+                    delete propertyPriceOverrides[propIndex];
+                }
+            }
+            // Find input and clear it
+            const input = btn.closest('.price-override-group').querySelector('input');
+            if (input) {
+                input.value = '';
+                input.classList.remove('has-override');
+            }
+            btn.remove();
+        }
+        
+        function clearPropertyOverrides(propIndex) {
+            if (confirm(`Clear all price overrides for ${properties[propIndex].name}?`)) {
+                delete propertyPriceOverrides[propIndex];
+                refreshCurrentView();
+                renderPropertyNav();
+                updateNavActive();
+            }
+        }
+        
+        function saveEditorChanges(propIndex) {
+            // Save volumes
+            const volumeInputs = document.querySelectorAll('.volume-input');
+            const changes = [];
+            
+            volumeInputs.forEach(input => {
+                const pIdx = parseInt(input.dataset.propertyIndex);
+                const speciesIndex = parseInt(input.dataset.speciesIndex);
+                const field = input.dataset.field;
+                const newValue = parseFloat(input.value);
+                
+                const oldValue = properties[pIdx].species[speciesIndex][field];
+                
+                if (newValue !== oldValue && !isNaN(newValue)) {
+                    properties[pIdx].species[speciesIndex][field] = newValue;
+                    changes.push({
+                        property: properties[pIdx].name,
+                        species: properties[pIdx].species[speciesIndex].name,
+                        oldValue,
+                        newValue,
+                        unit: masterPrices[properties[pIdx].species[speciesIndex].name].unit
+                    });
+                }
+            });
+            
+            // Save price overrides
+            const overrideInputs = document.querySelectorAll('.price-override-input');
+            overrideInputs.forEach(input => {
+                const pIdx = parseInt(input.dataset.propertyIndex);
+                const speciesName = input.dataset.species;
+                const val = input.value.trim();
+                
+                if (!propertyPriceOverrides[pIdx]) propertyPriceOverrides[pIdx] = {};
+                
+                if (val !== '' && !isNaN(parseFloat(val))) {
+                    propertyPriceOverrides[pIdx][speciesName] = parseFloat(val);
+                } else {
+                    delete propertyPriceOverrides[pIdx][speciesName];
+                    if (Object.keys(propertyPriceOverrides[pIdx]).length === 0) {
+                        delete propertyPriceOverrides[pIdx];
+                    }
+                }
+            });
+            
+            // Mark prices changed if any overrides were set or cleared
+            if (overrideInputs.length > 0) markPricesChanged();
+            
+            const timestamp = new Date().toLocaleString('en-US', { 
+                month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true 
+            });
+            
+            changes.forEach(change => {
+                changeLog.unshift({
+                    timestamp, type: 'volume',
+                    property: change.property, species: change.species,
+                    oldValue: change.oldValue, newValue: change.newValue, unit: change.unit
+                });
+            });
+            
+            if (changes.length > 0) renderChangeLog();
+            
+            refreshCurrentView();
+            renderPropertyNav();
+            updateNavActive();
+            closeVolumeEditor();
         }
         
         function closeVolumeEditor(event) {
@@ -1844,6 +2307,43 @@
             }
             
             closeVolumeEditor();
+        }
+        
+        function resetAllPrices() {
+            if (!confirm('Reset all master prices to Q1 2026 defaults? Per-property overrides will not be affected.')) return;
+            
+            Object.keys(defaultPrices).forEach(species => {
+                masterPrices[species].price = defaultPrices[species].price;
+            });
+            
+            // Re-capture baseline at the reset prices and clear change state
+            captureBaseline();
+            
+            renderPriceTable();
+            refreshCurrentView();
+            renderPropertyNav();
+            updateNavActive();
+            
+            const timestamp = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+            changeLog.unshift({ timestamp, isReset: true });
+            renderChangeLog();
+        }
+        
+        function refreshCurrentView() {
+            if (currentView === 'all') {
+                renderAllPropertiesView();
+            } else {
+                showProperty(currentView);
+            }
+        }
+        
+        function saveVolumes() {
+            // Legacy - redirect to saveEditorChanges if we can determine the index
+            const inputs = document.querySelectorAll('.volume-input');
+            if (inputs.length > 0) {
+                const propIndex = parseInt(inputs[0].dataset.propertyIndex);
+                saveEditorChanges(propIndex);
+            }
         }
         
         // Initialize on load
